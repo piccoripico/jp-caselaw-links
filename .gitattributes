@@ -1,0 +1,6 @@
+* text=auto eol=lf
+
+/config/*.json -text
+/corrections/*.json -text
+/snapshots/*.jsonl -text
+*.xlsx binary

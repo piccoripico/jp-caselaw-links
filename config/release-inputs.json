@@ -1,0 +1,99 @@
+{
+  "data_version": 1,
+  "release_sha256": "ff8a2a30c297a0667052116f1240b64323e170eb0f0941ac1f3fdf2e0ea53cbc",
+  "scope": {
+    "court_a_website": "最高裁のみ。selected.csv の hanrei_id・原本指紋・バイト数で選択",
+    "selected": 29471,
+    "court_b_rdf": "2026-11-09 reflaw 全体から選択済み hanrei_id に限定",
+    "ndl": "本編全件と明治前期編の固定索引",
+    "x1": "2026-12-18",
+    "x2": "2026-03-02"
+  },
+  "inputs": {
+    "a": {
+      "path": "corrections/court-a.json",
+      "sha256": "c15a475917d600b735ab5dd225ac68982b1920fa2c286ee0edbb9f468be94d2c"
+    },
+    "aliases": {
+      "path": "config/law-aliases.json",
+      "sha256": "e9264650395cf7cd559525ee6c523dee4c37de8ce1c95e89e319f43fb73239ab"
+    },
+    "b": {
+      "path": "corrections/court-b.json",
+      "sha256": "3461f1dbe5468717d4ef652339db6277b77e226100f8c76955fcb6b28a5c0ab0"
+    },
+    "cases": {
+      "path": "data/raw/court-a/2026-12-12/cases.sqlite3",
+      "sha256": "2fcc0955f174817009df5ef436e6fbf76037d713404aeee8f945ff9368498e4b"
+    },
+    "designations": {
+      "path": "config/court-a-designations.json",
+      "sha256": "84c61f005b813ae9bbbcce9a07b0f5be1d1d0ca070148ed73b37cef9fa238e64"
+    },
+    "early": {
+      "path": "data/raw/ndl/early-ndl-index.json",
+      "sha256": "4237f4f671b0094fe63d2e1c1ca6e6431662c1b9c339a19e5e193b02e0d7c307"
+    },
+    "egov": {
+      "path": "data/raw/x1-egov/2026-12-18/all_xml_20261218.zip",
+      "sha256": "442f26cd822f677766ef5e6ef6656797fe4e5b8c7b4b0c9a7b487a516740af78"
+    },
+    "links": {
+      "path": "config/law-links.json",
+      "sha256": "db70fca9322cf097b6a9d01b6040e777e6b2be29519ec35a266ffb178a8c4f64"
+    },
+    "nagoya": {
+      "path": "data/raw/x2-nagoya/2026-03-02/law_data.zip",
+      "sha256": "5bab73fe9c498c3da05356a3b66b6e3fe4fbc7146368b2bcd6321b83be091735"
+    },
+    "ndl": {
+      "path": "data/raw/ndl/2026-12-12/ndl-main-raw.sqlite3",
+      "sha256": "684fa0dd6b0710fcb0fd92bcd22ce336afd94ccd864d98770610535c2152d70d"
+    },
+    "raw": {
+      "path": "data/raw/court-a/2026-12-12/raw.sqlite3",
+      "sha256": "3d8c19677f798322e5ae011f27bbacf26921e8cb99e202c04879d6b91e2955e6"
+    },
+    "rdf": {
+      "path": "data/raw/court-b/2026-11-09/hanrei_public.ttl.gz",
+      "sha256": "77a96ed0515fdb0d240c9dab7573b71e60955d2ae84e99c56da8767067795af8"
+    },
+    "selection": {
+      "path": "data/raw/court-a/2026-12-12/selected.csv",
+      "sha256": "2f5ec5bfe2dcf73f1ef38c61916a2d6923fa69bb262e48e7523944cf66901b22"
+    },
+    "caseinfo": {
+      "path": "data/raw/court-b/2026-11-09/caseinfo.ttl.gz",
+      "sha256": "4d32e471745071c1dd339f2d6f56e9d583bdf86f90502081fddeaff1f097e218"
+    },
+    "dbpedia": {
+      "path": "data/raw/court-b/2026-11-09/dbpedia.ttl.gz",
+      "sha256": "0c3a63c3e0adc3d79783ddd6b1f00f8f7a1688905173eeb8640708d8879d46b7"
+    },
+    "ontology": {
+      "path": "data/raw/court-b/2026-11-09/ontology.ttl",
+      "sha256": "f59bb65860d8c3b3648a818f094fe0b97898102d9c67ab944a3a9d672c978d1d"
+    }
+  },
+  "court_a_profile": {
+    "schema_sha256": "285202d1126a217dac53f132fa2592988e935ff073e266806d873b88151f6fac",
+    "rows": {
+      "case_detail_field": [
+        412594,
+        "49b1f3c93c91fbf39043dcdd663530a13658ae12c1fd845a7b3ef61aca77ed45"
+      ],
+      "case_detail_field_link": [
+        29500,
+        "ff4c28ea5aac6866f4c13032c63560b5df7117c3cc4e0d6f2ef09dae76d8f778"
+      ],
+      "parse_receipt": [
+        29471,
+        "7b247543466cd840a56c00d85ecc127b66cf340c31defd0cfcf0a3733a0b3e92"
+      ],
+      "source_snapshot": [
+        29471,
+        "c922f250302c3f0e3e46fa899bf794a716355d5beef77d9a5ebceb7a97994733"
+      ]
+    }
+  }
+}

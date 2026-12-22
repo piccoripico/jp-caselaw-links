@@ -1,0 +1,72 @@
+{
+  "release_tag": "v1.0.0",
+  "data_version": 1,
+  "published_at": "2026-12-22T00:00:00Z",
+  "rdf_sha256": "77a96ed0515fdb0d240c9dab7573b71e60955d2ae84e99c56da8767067795af8",
+  "sources": [
+    {
+      "dataset_id": "COURT_A",
+      "title": "裁判例検索",
+      "provider": "裁判所",
+      "source_url": "https://www.courts.go.jp/app/hanrei_jp/search1",
+      "terms_url": "https://www.courts.go.jp/outline/index.html",
+      "transformations": "事件書誌と構造化した法令参照を収録"
+    },
+    {
+      "dataset_id": "COURT_B",
+      "title": "判例の知識グラフ 2026年11月版（hanrei_public.ttl.gz）",
+      "provider": "JurisInformaticsCenter / KGraphNavi",
+      "source_url": "https://github.com/JurisInformaticsCenter/KGraphNavi/releases/tag/caselaw-data-2026-11-09",
+      "terms_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+      "transformations": "最高裁の同一事件のreflawにreflawCoreを対応付け、法令・条項を正規化して個別補正を収録"
+    },
+    {
+      "dataset_id": "caseinfo",
+      "title": "判例の知識グラフ 2026年11月版（caseinfo.ttl.gz）",
+      "provider": "JurisInformaticsCenter / KGraphNavi、Wikipedia各記事の執筆者",
+      "source_url": "https://github.com/JurisInformaticsCenter/KGraphNavi/releases/tag/caselaw-data-2026-11-09",
+      "terms_url": "https://creativecommons.org/licenses/by-sa/4.0/deed.ja",
+      "transformations": "事件番号に記事・通称・説明・関連記事を対応付け、表示名とWikipediaリンクを付与"
+    },
+    {
+      "dataset_id": "dbpedia",
+      "title": "判例の知識グラフ 2026年11月版（dbpedia.ttl.gz）",
+      "provider": "JurisInformaticsCenter / KGraphNavi、Wikipedia各記事の執筆者",
+      "source_url": "https://github.com/JurisInformaticsCenter/KGraphNavi/releases/tag/caselaw-data-2026-11-09",
+      "terms_url": "https://creativecommons.org/licenses/by-sa/4.0/deed.ja",
+      "transformations": "e-Gov法令IDに対応するDBpediaとWikipediaのリンクを収録"
+    },
+    {
+      "dataset_id": "NDL_LAW_INDEX",
+      "title": "日本法令索引",
+      "provider": "国立国会図書館",
+      "source_url": "https://hourei.ndl.go.jp/",
+      "terms_url": "https://www.digital.go.jp/resources/open_data/public_data_license_v1.0",
+      "transformations": "法令の表示情報と詳細リンクを収録"
+    },
+    {
+      "dataset_id": "NDL_LAW_INDEX_EARLY_MEIJI",
+      "title": "日本法令索引〔明治前期編〕",
+      "provider": "国立国会図書館",
+      "source_url": "https://dajokan.ndl.go.jp/",
+      "terms_url": "https://www.digital.go.jp/resources/open_data/public_data_license_v1.0",
+      "transformations": "法令の表示情報と詳細リンクを収録"
+    },
+    {
+      "dataset_id": "X1",
+      "title": "e-Gov法令検索",
+      "provider": "デジタル庁",
+      "source_url": "https://laws.e-gov.go.jp/",
+      "terms_url": "https://www.digital.go.jp/resources/open_data/public_data_license_v1.0",
+      "transformations": "法令対応とリンクを作成"
+    },
+    {
+      "dataset_id": "X2",
+      "title": "法令XMLデータ（2026-03-02）",
+      "provider": "佐野智也・外山勝彦・増田知子（名古屋大学）",
+      "source_url": "https://doi.org/10.18999/2014084",
+      "terms_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+      "transformations": "対応する名古屋大学資料へのリンクを作成"
+    }
+  ]
+}

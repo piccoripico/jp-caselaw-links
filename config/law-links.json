@@ -1,0 +1,410 @@
+[
+  {
+    "candidate": null,
+    "document": "119IO0000000000",
+    "ndl_id": "0000000296",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "120IO0000000001",
+    "ndl_id": "0000000762",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "120IO0000000002",
+    "ndl_id": "0000000653",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "132IO0000000001",
+    "ndl_id": "0000005803",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "133IO0000000001",
+    "ndl_id": "0000006570",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "133IO0000000002",
+    "ndl_id": "0000006565",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "134IO0000000001",
+    "ndl_id": "0000006688",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "212M10000808000",
+    "ndl_id": "0000018720",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "212M10000808001",
+    "ndl_id": "0000018751",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "305M10001800000",
+    "ndl_id": "0000022274",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "308M10010048000",
+    "ndl_id": "0000024019",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "309M10011000000",
+    "ndl_id": "0000024286",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "309M10011000001",
+    "ndl_id": "0000024287",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "321CONSTITUTION",
+    "ndl_id": "0000038277",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "321M30000F50001",
+    "ndl_id": "0000038256",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "322M4000094A001",
+    "ndl_id": "0000039332",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "323M40000341001",
+    "ndl_id": "0000040497",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "325M50000041001",
+    "ndl_id": "0000042240",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "326RJNJ09001000",
+    "ndl_id": "0000044052",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "326RJNJ09005000",
+    "ndl_id": "0000044042",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "327M50000020007",
+    "ndl_id": "0000044633",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "349M50004000001",
+    "ndl_id": "0000064064",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "428M60400020001",
+    "ndl_id": "0000140476",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "503M602A1FDA002",
+    "ndl_id": "0000155302",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "503M62000010001",
+    "ndl_id": "0000156008",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "506M60400800001",
+    "ndl_id": "0000163783",
+    "provider": "egov"
+  },
+  {
+    "candidate": null,
+    "document": "119i0002a",
+    "ndl_id": "0000000150",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "119i0002b",
+    "ndl_id": "0000000151",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "119i0002c",
+    "ndl_id": "0000000153",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "119i0002d",
+    "ndl_id": "0000000156",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "119i0002e",
+    "ndl_id": "0000000152",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "119i0002f",
+    "ndl_id": "0000000155",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "119i0002g",
+    "ndl_id": "0000000158",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "119i0002h",
+    "ndl_id": "0000000157",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "119i0002i",
+    "ndl_id": "0000000159",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "119i0002j",
+    "ndl_id": "0000000163",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "119i0017a",
+    "ndl_id": "0000000284",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "119i0017b",
+    "ndl_id": "0000000275",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "119i0018a",
+    "ndl_id": "0000000278",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "119i0018b",
+    "ndl_id": "0000000288",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "119i0018c",
+    "ndl_id": "0000000285",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "119i0019a",
+    "ndl_id": "0000000281",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "119i0019b",
+    "ndl_id": "0000000287",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "121a0001a",
+    "ndl_id": "0000000826",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "121a0001b",
+    "ndl_id": "0000000827",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "121i0025a",
+    "ndl_id": "0000000841",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "121i0025b",
+    "ndl_id": "0000000838",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "121i0025c",
+    "ndl_id": "0000000846",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "122constitution",
+    "ndl_id": "0000001000",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "122iha000",
+    "ndl_id": "0000000998",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "140iha000",
+    "ndl_id": "0000009252",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "207iha000",
+    "ndl_id": "0000014903",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": "0000015166",
+    "document": "208i0112",
+    "ndl_id": "0000015164",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": "0000016110",
+    "document": "209i0380",
+    "ndl_id": "0000016161",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "215i0355",
+    "ndl_id": "0000020553",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "215i0356",
+    "ndl_id": "0000020551",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "215i0357",
+    "ndl_id": "0000020552",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "310i0229",
+    "ndl_id": "0000025201",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": "0000026174",
+    "document": "312i0175",
+    "ndl_id": "0000026349",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": "0000027633",
+    "document": "313i0336",
+    "ndl_id": "0000027671",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "321constitution",
+    "ndl_id": "0000038277",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "321iha000",
+    "ndl_id": "0000038416",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "322iha000",
+    "ndl_id": "0000038924",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": null,
+    "document": "324a0184",
+    "ndl_id": "0000041520",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": "0000045026",
+    "document": "327a0348",
+    "ndl_id": "0000045451",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": "0000052399",
+    "document": "335a0111",
+    "ndl_id": "0000052173",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": "0000054565",
+    "document": "338a0120",
+    "ndl_id": "0000054947",
+    "provider": "nagoya"
+  },
+  {
+    "candidate": "0000057412",
+    "document": "341a0068",
+    "ndl_id": "0000057427",
+    "provider": "nagoya"
+  }
+]
