@@ -4,24 +4,24 @@
 
 JP Case Law Links parses and structures the statutory citations (参照法条) of Supreme Court of Japan decisions (including those published in 民集, 刑集, 集民, and 集刑) listed in the Courts of Japan’s Case Search, converting them into law- and provision-level data.
 
-We also distribute a dataset built from these results that links Supreme Court decisions to laws and provisions, inter-case relationships, and table-of-contents metadata for case commentaries.
+We also distribute a dataset built from these parsed and corrected results that links Supreme Court decisions to laws and provisions—including provisions cited in decisions derived from the Case Law Knowledge Graph as well as various related information about each decision—alongside a standalone law catalog built for this dataset.
 
 ## Release files
 
 Download the files from [GitHub Releases](https://github.com/piccoripico/jp-caselaw-links/releases).
 
-| File | Contents |
+| File | Purpose and contents |
 |---|---|
-| `jcl-data.xlsx` | Case data for browsing and searching (Excel, three worksheets) |
-| `jcl-data.json.gz` | Case data for programmatic searches and analysis (gzip-compressed JSON) |
-| `law-catalog.json.gz` | A law catalog linking entries in the National Diet Library’s index of Japanese laws to resources from e-Gov and Nagoya University (gzip-compressed JSON) |
+| `jcl-data.xlsx` | Excel workbook for browsing and searching: 最高裁判例 (Supreme Court decisions), 参照法条 (Statutory citations), and 裁判書において参照された法条 (Provisions cited in the decision) |
+| `jcl-data.json.gz` | Gzip-compressed JSON for programmatic search and analysis |
+| `law-catalog.json.gz` | Gzip-compressed JSON law catalog mapping NDL index entries to e-Gov and Nagoya University IDs |
 | `manifest.json` | Release tag, file sizes, and SHA-256 hashes for the three files above |
 
 For step-by-step search examples in Excel and Python, see [Find cases by provision](docs/schema.en.md#find-cases-by-provision).
 
 ## Data structure
 
-The dataset covers Supreme Court decisions listed in the Courts of Japan’s Case Search (裁判例検索). Each case includes parsed and corrected statutory citations, data derived from the Case Law Knowledge Graph (判例の知識グラフ)—provisions cited in the decision, judges, separate opinions, precedent changes, and inter-case links—and table-of-contents metadata for case commentaries and research-official notes derived from the Table of Contents List of Japanese Case Commentary Publications (判例解説刊行物目次リスト).
+The dataset covers Supreme Court decisions listed in the Courts of Japan’s Case Search (裁判例検索). Each case includes parsed and corrected statutory citations, data derived from the Case Law Knowledge Graph (判例の知識グラフ)—provisions cited in the decision, common case names, related articles, judges, separate opinions, precedent changes, same-court appeals, and inter-case citations—and table-of-contents metadata for case commentaries and research-official notes derived from the Table of Contents List of Japanese Case Commentary Publications (判例解説刊行物目次リスト).
 
 ```text
 Supreme Court decision (hanrei_id)
@@ -31,8 +31,9 @@ Supreme Court decision (hanrei_id)
 │  └─ Provision
 ├─ Data from the Case Law Knowledge Graph
 │  ├─ Provisions cited in the decision ──▶ [Law catalog]
+│  ├─ Common case names and related articles
 │  ├─ Judges and separate opinions
-│  └─ Precedent changes, citations between decisions, and same-court appeals
+│  └─ Precedent changes, same-court appeals, and inter-case citations
 └─ Commentary metadata (Table of Contents List of Japanese Case Commentary Publications)
    ├─ Case commentaries (Hanrei Hyakusen, Shin Hanrei Kaisetsu Watch, Shiho Hanrei Remarks)
    └─ Research official notes (Hoso Jiho, Jurist)
@@ -55,7 +56,9 @@ Law catalog
 
 ## Sources
 
-This dataset is built from Case Search (Courts of Japan), the Case Law Knowledge Graph (Juris-Informatics Center, including common case names, related articles, and links derived from Japanese DBpedia and Japanese Wikipedia), the Table of Contents List of Japanese Case Commentary Publications (built from National Diet Library Search bibliographic and periodical article index data, with reference to Yuhikaku Online), the Index Database to Japanese Laws and Regulations (National Diet Library), e-Gov Law Search (Digital Agency), and Law XML Data (Nagoya University). See each release on [GitHub Releases](https://github.com/piccoripico/jp-caselaw-links/releases) for details.
+This dataset is built from Case Search (Courts of Japan), the Case Law Knowledge Graph (Juris-Informatics Center, including common case names, related articles, and law-to-article mappings derived from Japanese DBpedia and Japanese Wikipedia contained in that dataset), the [Table of Contents List of Japanese Case Commentary Publications](https://github.com/piccoripico/hanrei-publications-toc-list) (built from National Diet Library Search bibliographic and periodical article index data, with reference to Yuhikaku Online), the Index Database to Japanese Laws and Regulations (National Diet Library, main and early Meiji editions), e-Gov Law Search (Digital Agency), and Law XML Data (Nagoya University). See each release on [GitHub Releases](https://github.com/piccoripico/jp-caselaw-links/releases) for details.
+
+The standalone law catalog (`law-catalog.json.gz`) is built solely from three sources—the NDL Index Database to Japanese Laws and Regulations, e-Gov Law Search, and Nagoya University’s Law XML Data—and does not include data derived from Wikipedia or DBpedia (CC BY-SA 4.0).
 
 ## Licenses
 
