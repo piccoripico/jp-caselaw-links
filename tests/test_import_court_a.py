@@ -72,7 +72,7 @@ class TestCourtAImport(unittest.TestCase):
             self.assertEqual(metadata["saiban_youshi"], "原文\n続き")
             self.assertEqual(metadata["sanshou_houjou"], "")
             self.assertNotIn("court_normalized",metadata)
-            self.assertEqual(metadata["zenbun_url"], "https://www.courts.go.jp/assets/123.pdf")
+            self.assertEqual(metadata["zenbun_urls"], ["https://www.courts.go.jp/assets/123.pdf"])
             with self.assertRaisesRegex(ValueError, "hanrei_id"):
                 read_a_cases(output, {"124"})
 

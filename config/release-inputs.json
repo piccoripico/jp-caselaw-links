@@ -1,18 +1,19 @@
 {
-  "data_version": 1,
-  "release_sha256": "ff8a2a30c297a0667052116f1240b64323e170eb0f0941ac1f3fdf2e0ea53cbc",
+  "data_version": 2,
+  "release_sha256": "774f8a52d1324b7b9eecba000da205a3f7673a1ee0a912ec96824b49c97e2b0a",
   "scope": {
     "court_a_website": "最高裁のみ。selected.csv の hanrei_id・原本指紋・バイト数で選択",
     "selected": 29471,
-    "court_b_rdf": "2026-11-09 reflaw 全体から選択済み hanrei_id に限定",
+    "court_b_rdf": "2026.12 reflaw・裁判官・個別意見・判例関連から選択済み hanrei_id に限定",
     "ndl": "本編全件と明治前期編の固定索引",
     "x1": "2026-12-18",
-    "x2": "2026-03-02"
+    "x2": "2026-03-02",
+    "commentary_publications": "v2.0.0（2026-12-20）から選択済み hanrei_id に一致する行に限定"
   },
   "inputs": {
     "a": {
       "path": "corrections/court-a.json",
-      "sha256": "c15a475917d600b735ab5dd225ac68982b1920fa2c286ee0edbb9f468be94d2c"
+      "sha256": "c22bdb674f2713708dfe5a1a194f67f29dbf6e29dd4dc6310a1edf19e31274c3"
     },
     "aliases": {
       "path": "config/law-aliases.json",
@@ -55,24 +56,28 @@
       "sha256": "3d8c19677f798322e5ae011f27bbacf26921e8cb99e202c04879d6b91e2955e6"
     },
     "rdf": {
-      "path": "data/raw/court-b/2026-11-09/hanrei_public.ttl.gz",
-      "sha256": "77a96ed0515fdb0d240c9dab7573b71e60955d2ae84e99c56da8767067795af8"
+      "path": "data/raw/court-b/2026-12-15/hanrei_public.ttl.gz",
+      "sha256": "b395a17f060183c0d9a902d1e382cded51ef5aca853c4ebe40789ef56ebb1ce3"
     },
     "selection": {
       "path": "data/raw/court-a/2026-12-12/selected.csv",
       "sha256": "2f5ec5bfe2dcf73f1ef38c61916a2d6923fa69bb262e48e7523944cf66901b22"
     },
     "caseinfo": {
-      "path": "data/raw/court-b/2026-11-09/caseinfo.ttl.gz",
-      "sha256": "4d32e471745071c1dd339f2d6f56e9d583bdf86f90502081fddeaff1f097e218"
+      "path": "data/raw/court-b/2026-12-15/caseinfo.ttl.gz",
+      "sha256": "8ef9f2e31684f76d8170f3e975ef9fd408c31d7605c597cc42c061b1bc7b8fab"
     },
     "dbpedia": {
-      "path": "data/raw/court-b/2026-11-09/dbpedia.ttl.gz",
-      "sha256": "0c3a63c3e0adc3d79783ddd6b1f00f8f7a1688905173eeb8640708d8879d46b7"
+      "path": "data/raw/court-b/2026-12-15/dbpedia.ttl.gz",
+      "sha256": "78bf93aa94e8cedfb3d035c168d35b3cccdc0832fd764b0a25aa39c76435ccbc"
     },
     "ontology": {
-      "path": "data/raw/court-b/2026-11-09/ontology.ttl",
-      "sha256": "f59bb65860d8c3b3648a818f094fe0b97898102d9c67ab944a3a9d672c978d1d"
+      "path": "data/raw/court-b/2026-12-15/ontology.ttl",
+      "sha256": "415bbb6ac7cf6400a9cd9edfb26e63e9db63b1923633f0c4f5b9f1b07e11922f"
+    },
+    "commentary_publications": {
+      "path": "data/raw/commentary-publications/2026-12-20/hanrei-publications-toc-list.json.gz",
+      "sha256": "3b09cb24dc5aafc9059d482c884943dc25862e542e96fa63988fcba2ccf5f1f1"
     }
   },
   "court_a_profile": {

@@ -43,7 +43,7 @@ class BuildOutput(unittest.TestCase):
     def test_invalid_release_settings_are_rejected(self):
         from scripts.build_release import release_settings
         with self.assertRaises(ValueError):
-            release_settings({'data_version':0,'published_at':'invalid','sources':[]},'wrong')
+            release_settings({'data_version':0,'published_at':'invalid','sources':[]},'wrong','wrong')
 
     def test_release_tag_is_separate_from_data_version(self):
         import json
@@ -51,14 +51,14 @@ class BuildOutput(unittest.TestCase):
         options=json.loads(RELEASE.read_bytes())
         for invalid in (None, 'jcl-data-1', 'v01.0.0', 'v1.0'):
             with self.subTest(tag=invalid), self.assertRaisesRegex(ValueError,'tag'):
-                release_settings(dict(options, release_tag=invalid),options['rdf_sha256'])
+                release_settings(dict(options, release_tag=invalid),options['rdf_sha256'],'c'*64)
 
     def test_rdf_must_match_source_credit(self):
         import json
         from scripts.build_release import RELEASE,release_settings
         options=json.loads(RELEASE.read_bytes())
         with self.assertRaisesRegex(ValueError,'RDF'):
-            release_settings(options,'0'*64)
+            release_settings(options,'0'*64,'c'*64)
 
     def test_reasons_belong_to_the_resulting_reference(self):
         from scripts.build_release import attach_reasons

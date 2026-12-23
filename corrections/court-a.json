@@ -13996,6 +13996,16 @@
     ]
   },
   {
+    "date_corrections": {
+      "saiban_nengappi": {
+        "before_sha256": "bba7eff81c10fb08930a55d68e4d303abe4ed50c5a8f6b2e27a088a9f9a93020",
+        "correction_basis": "decision_text",
+        "date_wareki": "昭和32年9月20日"
+      }
+    },
+    "hanrei_id": "51559"
+  },
+  {
     "field_sha256": "1548a590f3ae89d800f199da809fcb02be663569d6758408a95fbfd9b201ca62",
     "hanrei_id": "51563",
     "references": [

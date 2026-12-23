@@ -11,7 +11,7 @@ class DateReview(unittest.TestCase):
         self.data = dict.fromkeys(FIELDS)
         self.data.update(saiban_nengappi='昭和57年8月11日',saiban_nengappi_iso='1982-08-11',
                          genshin_saiban_nengappi='昭和62年6月22日',genshin_saiban_nengappi_iso='1987-06-22',
-                         detail_url='detail',zenbun_url='pdf')
+                         detail_url='detail',zenbun_urls=['pdf'])
         self.rule = dict(before_sha256=text_hash('昭和62年6月22日'),date_wareki='昭和57年6月22日',
                          correction_basis='decision_text')
 

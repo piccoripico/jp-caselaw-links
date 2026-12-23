@@ -11,7 +11,7 @@ from src.source_inputs import database_profile, digest, json_file, read_db, requ
 ROOT=Path(__file__).resolve().parents[1]
 DEFINITION=ROOT/'config/release-inputs.json'
 RELEASE=ROOT/'config/release.json'
-KEYS={'raw','a','b','cases','selection','ndl','early','egov','aliases','designations','caseinfo','dbpedia','ontology','rdf','nagoya','links'}
+KEYS={'raw','a','b','cases','selection','ndl','early','egov','aliases','designations','caseinfo','dbpedia','ontology','rdf','commentary_publications','nagoya','links'}
 
 
 def require_separate(path,original):

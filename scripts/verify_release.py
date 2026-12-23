@@ -12,7 +12,7 @@ import re
 import sqlite3
 from tempfile import TemporaryDirectory
 
-from scripts.build_release import (BODY, DIST, RECEIPT, SPAN_PATH, build, checked_spans,
+from scripts.build_release import (BODY, DIST, RECEIPT, SCHEMA_VERSION, SPAN_PATH, build, checked_spans,
                                    compact, fingerprints, records, release_settings)
 from scripts.prepare_inputs import DEFINITION, RELEASE, fixed_inputs
 from src import reciprocal_indexes as idx
@@ -24,6 +24,7 @@ from src.court_a_locations import citation_ranges
 from src.court_a_raw import read_manifest
 from src.court_b_corrections import active_rules, bind_rules, switched
 from src.court_b_articles import read_articles
+from src.commentary_publications import read_commentary_publications
 from src.court_b_sources import base_scope, source
 from src.source_inputs import digest, json_file, read_db, require, save_json
 
@@ -32,13 +33,13 @@ def read_payload(dist,settings):
     data=dist/BODY
     raw=gzip.decompress(data.read_bytes())
     version=settings['data_version']
-    manifest=dict(schema_version=1,data_version=version,release_tag=settings['release_tag'],
+    manifest=dict(schema_version=SCHEMA_VERSION,data_version=version,release_tag=settings['release_tag'],
                   published_at=settings['published_at'],payload=dict(file=BODY,gzip_bytes=data.stat().st_size,
                   json_bytes=len(raw),sha256=digest(data)))
     require((dist/'manifest.json').read_bytes()==(compact(manifest)+'\n').encode(),'manifest不一致')
     body=json.loads(raw)
     require(list(body)==['schema_version','data_version','sources','law_catalog','cases','court_b_corrections']
-            and body['schema_version']==1 and body['data_version']==version and body['sources']==settings['sources'],
+            and body['schema_version']==SCHEMA_VERSION and body['data_version']==version and body['sources']==settings['sources'],
             '配布形式・版・出典が不一致')
     require(raw==(compact(body)+'\n').encode(),'JSONの重複キーまたは符号化が不正')
     return body
@@ -48,7 +49,8 @@ def database_rows(body,original_urls):
     cases=sorted(body['cases'],key=lambda c:c['hanrei_id'])
     yield 'court_case','hanrei_id',(
         (c['hanrei_id'],compact({k:v for k,v in c['court_a_website'].items() if k!='sanshou_houjou_citations'}),
-         None if c['court_b_rdf'] is None else compact({k:v for k,v in c['court_b_rdf'].items() if k!='law_references'})) for c in cases)
+         None if c['court_b_rdf'] is None else compact({k:v for k,v in c['court_b_rdf'].items() if k!='law_references'}),
+        compact(c['commentary_publications'])) for c in cases)
     yield 'court_a_reference','hanrei_id,source_position',(
         (c['hanrei_id'],r['citation_key'],r['reference_index'],compact(r['layer_1_cited_law']),
          compact(r['layer_2_version_qualifier']),compact(r['layer_3_provision']),compact(r['source_text']),compact(r.get('correction_reasons')),pos)
@@ -199,23 +201,119 @@ def check_catalogue(laws,used,paths,links):
     return {key:actual[key][2] for key in used}
 
 
+
+COURT_B_KEYS = frozenset({
+    'id', 'case_numbers', 'law_references',
+    'judges', 'separate_opinions',
+    'overrules', 'overruled_by', 'overrules_other_cases',
+    'cited_cases', 'cited_by',
+    'same_court_appeal_targets', 'same_court_appealed_by',
+})
+ARTICLE_KEYS = frozenset({'label', 'uri', 'wikipedia_url'})
+
+
+def _check_sorted_case_ids(values, self_id, label):
+    require(isinstance(values, list), f'{label}が配列ではありません')
+    prev = -1
+    for item in values:
+        require(isinstance(item, str) and item.isdigit() and item == str(int(item)),
+                f'{label}のhanrei_id形式が不正 {item}')
+        num = int(item)
+        require(num > prev, f'{label}の順序または重複が不正 {item}')
+        require(item != self_id, f'{label}に自己参照があります {self_id}')
+        prev = num
+
+
+def check_b_extras(b_records):
+    b_ids = set(b_records)
+    for case, b in b_records.items():
+        require(set(b) == COURT_B_KEYS, f'Bメタデータの項目構成が不正 {case}')
+        for cn in b['case_numbers']:
+            require(isinstance(cn, dict) and set(cn) == {'casenumber', 'sameAs', 'seeAlso'},
+                    f'case_numbersの項目構成が不正 {case}')
+            for group in ('sameAs', 'seeAlso'):
+                require(isinstance(cn[group], list), f'case_numbers.{group}が配列ではありません {case}')
+                for art in cn[group]:
+                    require(isinstance(art, dict) and set(art) == ARTICLE_KEYS
+                            and all(isinstance(art[k], str) and art[k] != '' for k in ARTICLE_KEYS),
+                            f'case_numbers.{group}の要素が不正 {case}')
+        judges = b['judges']
+        require(isinstance(judges, list), f'裁判官が配列ではありません {case}')
+        seen_judges = set()
+        for j in judges:
+            require(isinstance(j, dict) and set(j) == {'role', 'name'}
+                    and isinstance(j['role'], str) and j['role'] != ''
+                    and isinstance(j['name'], str) and j['name'] != '',
+                    f'裁判官の形式が不正 {case}')
+            pair = (j['role'], j['name'])
+            require(pair not in seen_judges, f'裁判官が重複しています {case}')
+            seen_judges.add(pair)
+        opinions = b['separate_opinions']
+        require(isinstance(opinions, list), f'個別意見が配列ではありません {case}')
+        for op in opinions:
+            require(isinstance(op, dict) and set(op) == {'kind', 'authors', 'concurred_by'}
+                    and isinstance(op['kind'], str) and op['kind'] != ''
+                    and isinstance(op['authors'], list) and len(op['authors']) >= 1
+                    and isinstance(op['concurred_by'], list),
+                    f'個別意見の形式が不正 {case}')
+            for field in ('authors', 'concurred_by'):
+                names = op[field]
+                require(all(isinstance(n, str) and n != '' for n in names)
+                        and len(set(names)) == len(names),
+                        f'個別意見の裁判官名が不正 {case}/{field}')
+        for field in ('overrules', 'overruled_by', 'cited_cases', 'cited_by',
+                      'same_court_appeal_targets', 'same_court_appealed_by'):
+            _check_sorted_case_ids(b[field], case, f'{case}/{field}')
+            require(set(b[field]) <= b_ids, f'{case}/{field}に未収録の参照先があります')
+        other = b['overrules_other_cases']
+        require(isinstance(other, list) and all(isinstance(x, str) and x != '' for x in other)
+                and other == sorted(set(other)),
+                f'overrules_other_casesが不正 {case}')
+
+    for case, b in b_records.items():
+        for target in b['overrules']:
+            require(case in b_records[target]['overruled_by'], f'判例変更の双方向不一致 {case} -> {target}')
+        for src in b['overruled_by']:
+            require(case in b_records[src]['overrules'], f'判例変更の双方向不一致 {src} -> {case}')
+        for target in b['same_court_appeal_targets']:
+            require(case in b_records[target]['same_court_appealed_by'], f'不服申立ての双方向不一致 {case} -> {target}')
+        for src in b['same_court_appealed_by']:
+            require(case in b_records[src]['same_court_appeal_targets'], f'不服申立ての双方向不一致 {src} -> {case}')
+        for target in b['cited_cases']:
+            require(case in b_records[target]['cited_by'], f'判例参照の双方向不一致 {case} -> {target}')
+        for src in b['cited_by']:
+            require(case in b_records[src]['cited_cases'], f'判例参照の双方向不一致 {src} -> {case}')
+
+
 def check_cases(body,paths,rules,links):
     with closing(read_db(paths["ndl"])) as ndl:
         catalogue=read_catalogue(ndl,json_file(paths["aliases"]))
     selection=read_manifest(paths['selection'])
+    commentaries=read_commentary_publications(paths['commentary_publications'],{str(n) for n in selection})
     corrections=decisions(json_file(paths['a']))
     used=set()
     variable={}
+    b_records={}
+    pdfs={}
     with closing(read_db(paths['cases'])) as db:
         texts=dict(db.execute("select hanrei_id,raw_text from case_detail_field where canonical_field_key='sanshou_houjou'"))
+        for cid,url in db.execute('''select d.hanrei_id,l.href_canonical from case_detail_field d
+            join case_detail_field_link l using(field_id) where d.canonical_field_key='zenbun'
+            and l.link_kind='pdf' and l.href_canonical<>'' order by d.hanrei_id,d.source_order,l.link_ordinal'''):
+            bucket=pdfs.setdefault(str(cid),[])
+            if url not in bucket:
+                bucket.append(url)
     for number,record in zip(sorted(selection),body['cases'],strict=True):
         case=str(number)
         a,b=record['court_a_website'],record['court_b_rdf']
         require(record['hanrei_id']==case and a['sanshou_houjou']==texts.get(number),f'事件順・原文 {case}')
+        require(a.get('zenbun_urls')==pdfs.get(case,[]),f'PDF URL不一致 {case}')
+        require(record.get('commentary_publications')==commentaries.get(case,[]),f'判例解説目次不一致 {case}')
         used.update(check_a(case,a,corrections.pop(case,{}),catalogue))
         if b is None:
             continue
         require(b['id']==case.zfill(6),f'B文書ID {case}')
+        b_records[case]=b
         previous=''
         for item in b['law_references']:
             sid=item['source_id']
@@ -227,6 +325,7 @@ def check_cases(body,paths,rules,links):
             for value in (item['base_law_key'],rules.get(sid,{}).get('law_key')):
                 if value:
                     used.add(tuple(value))
+    check_b_extras(b_records)
     require(not corrections and variable.keys()==rules.keys(),'適用先のない補正')
     return variable,check_catalogue(body['law_catalog'],used,paths,links)
 
@@ -409,7 +508,7 @@ def verify(config,dist,output):
     start=fingerprints(pinned)
     paths=fixed_inputs(config)
     settings=json_file(RELEASE)
-    release_settings(settings,digest(paths['rdf']))
+    release_settings(settings,digest(paths['rdf']),digest(paths['commentary_publications']))
     require(not output.resolve().is_relative_to(dist.resolve()),'検証記録はdistの外に保存してください')
     output.parent.mkdir(parents=True,exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as tmp:

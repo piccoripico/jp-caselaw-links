@@ -25,14 +25,14 @@ class WireContract(unittest.TestCase):
         from scripts.build_release import case_output
         with closing(sqlite3.connect(':memory:')) as db:
             db.executescript("""
-                create table court_case(hanrei_id, a_metadata, b_metadata);
+                create table court_case(hanrei_id, a_metadata, b_metadata, commentary_publications);
                 create table court_a_reference(hanrei_id, citation_key, reference_index, layer_1_cited_law, layer_2_version_qualifier, layer_3_provision,source_text,correction_reasons,source_position);
                 create table court_b_reference(hanrei_id, source_id, payload);
-                insert into court_case values ('10', '{}', '{"id":"000010","case_numbers":[]}'), ('2', '{}', null);
+                insert into court_case values ('10', '{}', '{"id":"000010","case_numbers":[]}', '[]'), ('2', '{}', null, '[]');
             """)
             self.assertEqual(list(case_output(db)),[
-                {'hanrei_id':'2','court_a_website':{'sanshou_houjou_citations':[]},'court_b_rdf':None},
-                {'hanrei_id':'10','court_a_website':{'sanshou_houjou_citations':[]},'court_b_rdf':{'id':'000010','case_numbers':[],'law_references':[]}},
+                {'hanrei_id':'2','court_a_website':{'sanshou_houjou_citations':[]},'court_b_rdf':None,'commentary_publications':[]},
+                {'hanrei_id':'10','court_a_website':{'sanshou_houjou_citations':[]},'court_b_rdf':{'id':'000010','case_numbers':[],'law_references':[]},'commentary_publications':[]},
             ])
 
     def test_law_link_uses_ndl_even_without_x(self):
@@ -57,7 +57,7 @@ class WireContract(unittest.TestCase):
             for name in ('manifest.json','jcl-data.json.gz'):
                 self.assertEqual((paths[0]/name).read_bytes(),(paths[1]/name).read_bytes())
             manifest=json.loads((paths[0]/'manifest.json').read_bytes())
-            self.assertEqual(manifest['schema_version'],1)
+            self.assertEqual(manifest['schema_version'],2)
             self.assertEqual(manifest['release_tag'],'v1.0.0')
             self.assertEqual(manifest['data_version'],1)
             compact=(paths[0]/'jcl-data.json.gz').read_bytes()

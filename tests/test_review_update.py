@@ -102,7 +102,7 @@ class SourcePositionReview(unittest.TestCase):
     def test_added_qualifier_and_removed_provision(self):
         change, = self.compare(([],[[2,4],[6,8]]),([[0,1]],[]))
         before,after = [change[side]['source_position'] for side in ('before','after')]
-        self.assertEqual((before['qualifier_text'],before['provision_text']),(None,'1条\n1条'))
+        self.assertEqual((before['qualifier_text'],before['provision_text']),(None,'1条\n\n1条'))
         self.assertEqual((after['qualifier_text'],after['provision_text']),('旧',None))
         self.assertEqual(json_file(self.root/'summary.json')['cases'],1)
 

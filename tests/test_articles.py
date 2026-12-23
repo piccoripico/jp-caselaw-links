@@ -19,8 +19,8 @@ class ArticleTests(unittest.TestCase):
         data = case_articles([PREFIX, *ARTICLE.splitlines(),
                               *ARTICLE.replace('甲事件','乙事件').replace('1','2').splitlines(),
                               'caselaw:C乙 rdf:type caselawo:CaseNumber; rdfs:seeAlso dbp:関連_%28記事%29 .'])
-        self.assertEqual([(r['label'], r['comment']) for r in data['C甲']['sameAs']],
-                         [('甲事件','原文  1'),('乙事件','原文  2')])
+        self.assertEqual([r['label'] for r in data['C甲']['sameAs']], ['甲事件', '乙事件'])
+        self.assertTrue(all(set(r) == {'label', 'uri', 'wikipedia_url'} for r in data['C甲']['sameAs']))
         self.assertEqual(data['C乙'], dict(casenumber='C乙',sameAs=[],seeAlso=[
             dict(label='関連 (記事)',uri='http://ja.dbpedia.org/resource/関連_%28記事%29',
                  wikipedia_url='https://ja.wikipedia.org/wiki/関連_%28記事%29')]))

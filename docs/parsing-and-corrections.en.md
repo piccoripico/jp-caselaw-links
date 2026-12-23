@@ -38,7 +38,7 @@ The [statutory citation corrections](../corrections/court-a.json) apply first to
 
 To compute `citation_key`, form an array containing `hanrei_id` as a string, the SHA-256 hash of the entire statutory citations field, the start offset, the end offset, and a sequence number. Serialize the array as compact UTF-8 JSON without extra whitespace and take its SHA-256 hash. Offsets count Unicode characters from zero at the start of the field and exclude the end position. Number citations with identical start and end offsets from 1.
 
-In Excel, 参照法条枝番 gives the order of citations within a case. Changing the original field changes the keys of the other citations in it as well. Multiple results from one citation share the same key and have a `reference_index` starting at 0. [Key calculation and checks before correction](../src/corrections.py)
+In Excel, 参照法条枝番 gives the order of citations within a case, and 参照法条単位内枝番 gives the order of multiple results produced from the same citation. Changing the original field changes the keys of the other citations in it as well. Multiple results from one citation share the same key and have a `reference_index` starting at 0. [Key calculation and checks before correction](../src/corrections.py)
 
 ## Case Law Knowledge Graph
 
@@ -51,6 +51,19 @@ In the release JSON, `source_id` identifies a decision document paired with a la
 An explicit `null` law key removes the link to Japanese law. Any remaining article or other provision numbers do not count as references to Japanese law. Changing the law discards the original supplementary provision classification. If the classification is uncertain, only the law is searchable.
 
 [Source ID calculation](../src/court_b_sources.py) · [Corrections](../corrections/court-b.json) · [Application rules](../src/court_b_corrections.py)
+
+### Fields other than statutory references
+
+From the Case Law Knowledge Graph, we also include judges, separate opinions, precedent changes, citations between decisions, and same-court appeals corresponding to Supreme Court decisions. This project does not apply manual content corrections to these fields.
+
+- **Judges**: Only exact duplicate `(role, name)` pairs within the same case are mechanically removed while preserving order of appearance. Spelling variants, typos, and omissions in the upstream RDF are retained as-is.
+- **Separate opinions**: Opinion kinds, authoring judges, and concurring judges are extracted in opinion-number order and checked for consistency against the judgment node’s opinion-kind summary.
+- **Precedent changes**: `overrules` and `overruled_by` are verified for bidirectional symmetry within Supreme Court decisions covered by this dataset. Targets of `overrulesCase` not covered by `overrules` (such as Great Court of Judicature or unlisted Supreme Court decisions) are stored in `overrules_other_cases` with the leading `C` prefix removed.
+- **Citations and same-court appeals**: Only links targeting Supreme Court decisions included in this dataset are recorded. Self-references are excluded, same-court appeal symmetry is verified, and bidirectional consistency between `cited_cases` and `cited_by` is verified.
+
+## Table of Contents List of Japanese Case Commentary Publications
+
+From the external distribution file (`hanrei-publications-toc-list.json.gz`), only rows whose `hanrei_id` matches a Supreme Court decision covered by this dataset are extracted into `commentary_publications`. No individual content corrections are applied by this project, and the upstream row order is preserved. Each of the two research-official note series is verified to have at most one entry per decision and a non-null NDL Search periodical article index URL.
 
 ## Reasons for corrections
 

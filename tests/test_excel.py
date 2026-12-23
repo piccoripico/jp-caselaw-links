@@ -46,17 +46,16 @@ class ExcelRows(unittest.TestCase):
              'condition_operator':'intersection',
              'version_conditions':[{'qualifier_index':0,'relation':'after_amendment'},
                                    {'qualifier_index':1,'relation':'before_amendment'}]}
-        label, ids, names, numbers, supplied, first, second = conditions(q, laws)
-        self.assertEqual(first,('日本法令索引','https://hourei.ndl.go.jp/01'))
-        self.assertEqual(second,('日本法令索引','https://hourei.ndl.go.jp/02'))
-        self.assertEqual(conditions({'qualifying_laws':q['qualifying_laws'][:1]},laws)[5:],(first,None))
-        self.assertEqual((label,names,ids), ('改正後\nかつ 改正前','甲\n乙','01\n02'))
+        label, ids, names, numbers, supplied, mod_link = conditions(q, laws)
+        self.assertEqual(mod_link,'https://hourei.ndl.go.jp/01\n\nhttps://hourei.ndl.go.jp/02')
+        self.assertEqual(conditions({'qualifying_laws':q['qualifying_laws'][:1]},laws)[5],('日本法令索引','https://hourei.ndl.go.jp/01'))
+        self.assertEqual((label,names,ids), ('改正後\n\nかつ 改正前','甲\n\n乙','01\n\n02'))
 
     def test_missing_modifier_keeps_its_slot(self):
         law = dict(law_key=['x','01'],ndl_law_number='第4号',ndl_law_name='甲法',ndl_law_index_url='https://example.org/a')
         pair = [dict(law_key=None,law_designation='乙県条例'),dict(law_key=['x','01'])]
         result = conditions(dict(qualifying_laws=pair),{('x','01'):law})
-        self.assertEqual(result,(None,'\n01','\n甲法','\n第4号','乙県条例\n',None,('日本法令索引','https://example.org/a')))
+        self.assertEqual(result,(None,'\n\n01','\n\n甲法','\n\n第4号','乙県条例\n\n','\n\nhttps://example.org/a'))
 
     def test_rdf_uses_corrected_catalogue_and_links(self):
         law = dict(law_key=['x','01'],ndl_law_name='甲',ndl_law_number='第2号',wikipedia_url='https://example.org/w',dbpedia_url='https://example.org/d')
@@ -73,7 +72,7 @@ class ExcelRows(unittest.TestCase):
         self.assertEqual(conditions(q,{})[0],'改正前・改正後')
         q['qualifying_laws'].append(dict(law_key=None))
         q['version_conditions'][1]['qualifier_index']=1
-        self.assertEqual(conditions(q,{})[0],'改正前\n又は 改正後')
+        self.assertEqual(conditions(q,{})[0],'改正前\n\n又は 改正後')
 
     def test_common_levels_stop_at_first_difference(self):
         def part(n):
@@ -105,12 +104,12 @@ class ExcelRows(unittest.TestCase):
         b = {'path':[{'Article':{'Num':'66_6'}},{'Paragraph':{'Num':'3'}}]}
         self.assertEqual(location({'range':{'start':a,'end':b}}),
                          ['第66条の6第1項～第66条の6第3項','本則','66の6',None,None])
-        self.assertEqual(location({'grouped_locations':[a,b]})[0], '第66条の6第1項\n第66条の6第3項')
+        self.assertEqual(location({'grouped_locations':[a,b]})[0], '第66条の6第1項\n\n第66条の6第3項')
         self.assertEqual(location({'path':[{'SupplProvision':{}},{'Article':{'Num':'2'}}]})[:2],
                          ['附則第2条','附則'])
 
     def test_literal_fragments(self):
-        self.assertEqual(original('附則（改正）2条', [[0,2],[6,8]]),'附則\n2条')
+        self.assertEqual(original('附則（改正）2条', [[0,2],[6,8]]),'附則\n\n2条')
         self.assertIsNone(original('9条（9条', []))
         with self.assertRaises(ValueError):
             original('条項',[[0,3]])
@@ -136,11 +135,11 @@ class ExcelRows(unittest.TestCase):
     def test_workbook(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/'out.xlsx'
-            write_excel(path, [[['001','=1+1','行1\r\n行2']+[None]*25],[],[]])
+            write_excel(path, [[['001','=1+1','行1\r\n行2']+[None]*39],[],[]])
             with ZipFile(path) as data:
                 xml = ET.fromstring(data.read('xl/worksheets/sheet1.xml'))
                 self.assertEqual(xml.find('.//{*}pane').get('topLeftCell'),'B2')
-                self.assertEqual(xml.find('{*}autoFilter').get('ref'),'A1:AB2')
+                self.assertEqual(xml.find('{*}autoFilter').get('ref'),'A1:AP2')
                 self.assertIsNone(xml.find('.//{*}f'))
                 self.assertEqual([v.text for v in xml.findall('.//{*}row[@r="2"]//{*}t')],
                                  ['001','=1+1','行1\r\n行2'])
@@ -151,16 +150,14 @@ class ExcelRows(unittest.TestCase):
 
     def test_article_pairs_and_date(self):
         a = dict.fromkeys(FIELDS)
-        a.update(saiban_nengappi_iso='2026-09-14',genshin_saiban_nengappi_iso='2020-02-29',detail_url='detail',zenbun_url='pdf')
+        a.update(saiban_nengappi_iso='2026-09-14',genshin_saiban_nengappi_iso='2020-02-29',detail_url='detail',zenbun_urls=['pdf'])
         pair = [{'label':i,'uri':'d'+i,'wikipedia_url':'w'+i} for i in '甲乙']
         row = case_row('1',a,{'case_numbers':[{'sameAs':pair}]})
-        self.assertEqual(row[14:], [date(2026,9,14),date(2020,2,29)]+[None]*6+[('詳細','detail'),('全文','pdf'),
-                                   ('甲','w甲'),('DBpedia','d甲'),('乙','w乙'),('DBpedia','d乙')])
+        self.assertEqual(row[14:27], [date(2026,9,14),date(2020,2,29)]+[None]*6+[('詳細','detail'),('全文','pdf'),
+                                   '甲\n\n乙','w甲\n\nw乙','d甲\n\nd乙'])
         a['genshin_saiban_nengappi_iso']=None
         self.assertIsNone(case_row('1',a,None)[15])
-        self.assertEqual(case_row('1',a,None)[24:],[None]*4)
-        with self.assertRaises(ValueError):
-            case_row('1',a,{'case_numbers':[{'sameAs':pair*2}]})
+        self.assertEqual(case_row('1',a,None)[24:],[None]*18)
 
     def test_non_core_is_empty(self):
         doc = {'id':'000001','law_references':[dict(source_id='x',reflaw='Z',base_law_key=None,
@@ -178,7 +175,7 @@ class ExcelRows(unittest.TestCase):
         self.assertEqual(next(rdf_rows('2',doc,{},{}))[1],1)
 
     def test_flat_reference_rows(self):
-        group = [['1',i,None,'原文'*900]+[None]*26 for i in (1,2)]
+        group = [['1',i,None,'原文'*900]+[None]*25 for i in (1,2)]
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/'out.xlsx'
             write_excel(path, [[],group,[]])
@@ -210,7 +207,7 @@ class ExcelRows(unittest.TestCase):
                 self.assertEqual(root.findtext('{*}description'),'https://github.com/piccoripico/jp-caselaw-links/releases/tag/v1.0.0')
 
     def test_case_link_formula(self):
-        row = ['1']+[None]*25+[('事件"甲"','https://ja.wikipedia.org/wiki/甲')]+[None]
+        row = ['1']+[None]*25+[('事件"甲"','https://ja.wikipedia.org/wiki/甲')]+[None]*15
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/'out.xlsx'
             write_excel(path,[[row],[],[]])
@@ -248,7 +245,7 @@ class ExcelRows(unittest.TestCase):
                          [[1,None],[2,1],[2,2]])
         rows = list(court_rows([case],{},positions,audit))
         self.assertEqual([r[1:4] for r in rows],[[1,None,'甲'],[2,None,'乙']])
-        self.assertEqual([r[7] for r in rows],[None,'外国法\n適用時点の相違'])
+        self.assertEqual([r[7] for r in rows],[None,'外国法 | 適用時点の相違'])
         self.assertEqual(rows[1][11:18],['乙県条例','2001-01-01 以前',None,None,None,None,'第1条'])
         self.assertEqual([json.loads(x)['column'] for x in audit.getvalue().splitlines()],['F','G','F','G'])
 
@@ -269,12 +266,13 @@ class ExcelRows(unittest.TestCase):
                 headers = [v[0].text for v in cases.find('{*}sheetData')[0]]
                 self.assertEqual(headers[14:16],['裁判年月日（西暦）','原審裁判年月日（西暦）'])
                 self.assertEqual(headers[16:22],['裁判年月日（補正）','裁判年月日（補正・西暦）','裁判年月日の補正根拠','原審裁判年月日（補正）','原審裁判年月日（補正・西暦）','原審裁判年月日の補正根拠'])
-                self.assertEqual(headers[22:],['裁判例検索','裁判書PDF','事件通称','DBpedia','事件通称（2）','DBpedia（2）'])
+                self.assertEqual(headers[22:30],['裁判例検索','裁判書PDF','事件通称','事件通称（Wikipedia）','事件通称（DBpedia）','関連記事','関連記事（Wikipedia）','関連記事（DBpedia）'])
+                self.assertEqual(len(headers),42)
                 for sheet in (cases,refs,rdf):
                     self.assertFalse(any(c.get('outlineLevel') for c in sheet.find('{*}cols')))
                 a,b = ([c[0].text for c in sh.find('{*}sheetData')[0]] for sh in (refs,rdf))
-                self.assertEqual(a[:8],['hanrei_id','参照法条枝番','参照結果枝番','参照法条（原文・単位別）','法令名・法令番号等（原文）','修飾表現（原文）','条項（原文）','参照法条の補正理由'])
-                self.assertEqual(b[:5],['hanrei_id','法令枝番','参照された法令・条項コード','判断の中で参照している法令','法令・条項の補正理由'])
+                self.assertEqual(a[:8],['hanrei_id','参照法条枝番','参照法条単位内枝番','参照法条（原文・単位別）','法令名・法令番号等（原文）','修飾表現（原文）','条項（原文）','参照法条の補正理由'])
+                self.assertEqual(b[:5],['hanrei_id','法令・条項枝番','参照された法令・条項コード','判断の中で参照している法令・条項','法令・条項の補正理由'])
                 self.assertEqual(a[8:11],b[5:8])
                 self.assertEqual(float(refs.find('{*}cols')[12].get('width')),34)
                 self.assertEqual(a[11:13],['法令名・法令番号等（補正）','修飾表現の適用時点・条件（解析・補正）'])
@@ -284,8 +282,8 @@ class ExcelRows(unittest.TestCase):
                 self.assertEqual(b[8:12],['条項（解析・補正）','条','項','号'])
                 self.assertEqual(a[22:28],b[12:])
                 self.assertEqual(b[-2:],['Wikipedia','DBpedia'])
-                self.assertEqual(a[28:],['修飾法令の日本法令索引','修飾法令の日本法令索引（2）'])
-                for sheet,sizes in [(refs,(7,15,8)),(rdf,(4,8,6))]:
+                self.assertEqual(a[28:],['修飾法令の日本法令索引'])
+                for sheet,sizes in [(refs,(7,15,7)),(rdf,(4,8,6))]:
                     actual = [fills[int(formats[int(cell.get('s'))].get('fillId'))][0][0].get('rgb')
                               for cell in sheet.find('{*}sheetData')[0]]
                     self.assertEqual(actual,['FF345A91']*sizes[0]+['FF226452']*sizes[1]+['FF3E5365']*sizes[2])

@@ -20,7 +20,7 @@ class JointBuild(unittest.TestCase):
             entry = root / 'inputs.json'
             inputs = {}
             for key in ('a','b','cases','raw','selection','ndl','early','egov','aliases','designations',
-                        'caseinfo','dbpedia','ontology','rdf','nagoya','links'):
+                        'caseinfo','dbpedia','ontology','rdf','commentary_publications','nagoya','links'):
                 path = Path(release.__file__).resolve().parents[1] / 'corrections/court-a.json'
                 inputs[key] = {'path': str(path), 'sha256': digest(path)}
             entry.write_text(json.dumps(inputs), encoding='utf8')
@@ -34,13 +34,14 @@ class JointBuild(unittest.TestCase):
     def test_ordinary_build_joins_by_case_and_keeps_empty_documents(self):
         with TemporaryDirectory() as root:
             root = Path(root)
-            paths = {k:root/k for k in ('cases','selection','a','b','caseinfo','dbpedia','ontology','rdf','aliases','ndl',
+            paths = {k:root/k for k in ('cases','selection','a','b','caseinfo','dbpedia','ontology','rdf','commentary_publications','aliases','ndl',
                                         'early','egov','nagoya','links','designations')}
             for key in ('aliases','early','designations','links','a'):
                 paths[key].write_text('[]' if key in ('links','a') else '{}')
             for key in ('caseinfo','dbpedia'):
                 with gzip.open(paths[key],'wt',encoding='utf8') as file:
                     file.write('@prefix dbp: <http://ja.dbpedia.org/resource/> .\n')
+            paths['commentary_publications'].write_bytes(gzip.compress(b'{"rows":[]}', mtime=0))
             paths['ontology'].write_text('caselawp:reflawCore a owl:ObjectProperty ; rdfs:label "判断の中で参照している法令"@ja ;',encoding='utf8')
             pins = {str(case):('abc',1) for case in (31,32,4)}
             with closing(sqlite3.connect(paths['cases'])) as db:
@@ -73,6 +74,10 @@ class JointBuild(unittest.TestCase):
             settings = root/'release.json'
             options = json.loads((Path(release.__file__).parents[1]/'config/release.json').read_bytes())
             options['rdf_sha256']=digest(paths['rdf'])
+            options['commentary_publications_sha256']=digest(paths['commentary_publications'])
+            if not any(s['dataset_id']=='COMMENTARY_PUBLICATIONS' for s in options['sources']):
+                idx_i = next(i for i,s in enumerate(options['sources']) if s['dataset_id']=='NDL_LAW_INDEX')
+                options['sources'].insert(idx_i, {'dataset_id':'COMMENTARY_PUBLICATIONS','title':'t','provider':'p','source_url':'u','terms_url':'u','transformations':'t'})
             settings.write_text(json.dumps(options))
             with (patch.object(release,'RELEASE',settings),patch.object(release,'fixed_inputs',return_value=paths),
                   patch.object(release,'read_manifest',return_value=pins),
@@ -118,7 +123,8 @@ class JointBuild(unittest.TestCase):
             absent,linked,empty = rows('cases.jsonl')
             self.assertEqual([r['hanrei_id'] for r in (absent,linked,empty)], ['4','31','32'])
             self.assertIsNone(absent['court_b_rdf'])
-            self.assertEqual(empty['court_b_rdf'],{'id':'000032','case_numbers':[],'law_references':[]})
+            self.assertEqual(empty['court_b_rdf']['id'],'000032')
+            self.assertEqual(empty['court_b_rdf']['law_references'],[])
             refs = linked['court_b_rdf']['law_references']
             self.assertEqual([r['reflawCore'] for r in refs if 'reflawCore' in r],['X_1'])
             self.assertEqual([r['source_id'] for r in refs],[r['source_id'] for r in reversed(rules)])

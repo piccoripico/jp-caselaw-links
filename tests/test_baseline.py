@@ -1,6 +1,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from contextlib import closing
+import json
 import sqlite3
 import unittest
 
@@ -10,12 +11,11 @@ from src.source_inputs import digest, json_file
 
 class InputContract(unittest.TestCase):
     def test_self_declared_fingerprints_do_not_authorize_a_different_database(self):
-        import json
         root=Path(build_release.__file__).parents[1]
         with TemporaryDirectory() as folder:
             entry=Path(folder)/'inputs.json'
             records={}
-            for key in ('a','b','cases','raw','selection','ndl','early','egov','aliases','designations','rdf','nagoya','links'):
+            for key in ('a','b','cases','raw','selection','ndl','early','egov','aliases','designations','rdf','commentary_publications','nagoya','links'):
                 p=root/'corrections'/('court-b.json' if key=='b' else 'court-a.json')
                 records[key]=dict(path=str(p),sha256=digest(p))
             entry.write_text(json.dumps(records))
@@ -76,9 +76,13 @@ class InputContract(unittest.TestCase):
 
         with TemporaryDirectory() as folder, chdir(folder):
             root=Path.cwd().resolve()
-            paths={k:root/'data'/k for k in inputs.KEYS}
+            raw=root/'data/raw/v1'
+            raw.mkdir(parents=True)
+            paths={k:raw/k for k in inputs.KEYS}
+            (root/'config').mkdir()
+            for key in ('aliases','links','designations'):
+                paths[key]=root/'config'/key
             (root/'corrections').mkdir()
-            (root/'data').mkdir()
             for key in ('a','b'):
                 paths[key]=root/f'corrections/court-{key}.json'
             for key,path in paths.items():
@@ -90,7 +94,7 @@ class InputContract(unittest.TestCase):
             with closing(sqlite3.connect(paths['cases'])) as db, db:
                 db.executescript(SCHEMA)
                 db.execute("insert into source_snapshot values ('k',1,'u',?,?,'p','e',0,'v')",(h,size))
-            other=root/'other.sqlite3'
+            other=raw/'rebuilt.sqlite3'
             copyfile(paths['cases'],other)
             settings=root/'config/release.json'
             definition=root/'config/release-inputs.json'
@@ -117,14 +121,29 @@ class InputContract(unittest.TestCase):
                 save_json(root/build_release.RECEIPT,dict(definition_sha256=digest(definition),reimport=True,
                     inputs=build_release.fingerprints(inputs.fixed_inputs(local)),
                     products=build_release.fingerprints(products)))
-                target=root/'saved'
+                target=root/'data/snapshots/saved'
                 index_hash=snapshots.freeze(local,target,root/'dist')
+                self.assertEqual(snapshots.check(target),index_hash)
+                self.assertEqual(len(json_file(target/'baseline.json')['files']),31)
+                self.assertEqual(sum(p.is_file() for p in target.rglob('*')),15)
+                self.assertFalse((target/'data/raw').exists())
+                self.assertFalse((target/'dist').exists())
+                for name in ('court-a-references.jsonl','court-b-corrections.jsonl'):
+                    artifact=root/'data/work/cases'/name
+                    artifact.write_text('changed')
+                    with self.assertRaisesRegex(ValueError,'成果物'):
+                        snapshots.freeze(local,target.parent/'mixed',root/'dist')
+                    artifact.write_text('data/work/cases/'+name)
+                    self.assertFalse((target/'data/work/cases'/name).exists())
                 (root/'dist/manifest.json').write_text('changed')
                 with self.assertRaises(ValueError):
-                    snapshots.freeze(local,root/'mixed')
-                self.assertFalse((root/'mixed').exists())
+                    snapshots.freeze(local,target.parent/'mixed')
+                self.assertFalse((target.parent/'mixed').exists())
+                saved_db=other.read_bytes()
                 with closing(sqlite3.connect(other)) as db, db:
                     db.execute('pragma user_version=7')
+                with self.assertRaises(ValueError):
+                    snapshots.check(target)
                 with self.assertRaisesRegex(ValueError,'Input changed'):
                     inputs.fixed_inputs(local)
                 with closing(sqlite3.connect(other)) as db, db:
@@ -132,6 +151,7 @@ class InputContract(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'論理内容'):
                     inputs.prepare(root/'bad.json',other)
                 self.assertFalse((root/'bad.json').exists())
+                other.write_bytes(saved_db)
                 settings.write_text('{}')
                 with self.assertRaisesRegex(ValueError,'版'):
                     inputs.fixed_inputs(local)
@@ -144,6 +164,48 @@ class InputContract(unittest.TestCase):
                 snapshots.check(target)
             positions.write_bytes(saved)
             self.assertEqual(json_file(target/'baseline.json')['data_version'],1)
-            (target/'dist/manifest.json').unlink()
+            source=paths['rdf']
+            original=source.read_bytes()
+            source.write_bytes(b'changed')
             with self.assertRaises(ValueError):
                 snapshots.check(target)
+            source.unlink()
+            with self.assertRaises(ValueError):
+                snapshots.check(target)
+            source.write_bytes(original)
+            self.assertEqual(snapshots.check(target),index_hash)
+            duplicate=target/'data/raw/v1/rdf'
+            duplicate.parent.mkdir(parents=True)
+            duplicate.write_bytes(original)
+            with self.assertRaisesRegex(ValueError,'重複'):
+                snapshots.check(target)
+            duplicate.unlink()
+            extra=target/'dist/manifest.json'
+            extra.parent.mkdir()
+            extra.write_bytes(b'extra')
+            with self.assertRaises(ValueError):
+                snapshots.check(target)
+            extra.unlink()
+            receipt=target/build_release.RECEIPT
+            data=json_file(receipt)
+            data['products']['dist/manifest.json']='0'*64
+            receipt.write_text(json.dumps(data))
+            index=json_file(target/'baseline.json')
+            index['files'][build_release.RECEIPT]=digest(receipt)
+            (target/'baseline.json').write_text(json.dumps(index))
+            with self.assertRaises(ValueError):
+                snapshots.check(target)
+
+
+    def test_raw_paths_cannot_escape_or_select_a_different_tree(self):
+        from scripts.freeze_baseline import input_paths
+        with TemporaryDirectory() as folder:
+            root=Path(folder)/'data/snapshots/old'
+            for value in ('data/raw/../file','../secret','/tmp/secret','D:/raw/file',
+                          'data/raw/sub:stream','data/raw/./alias','data/raw//file',r'data\raw\file','config/other'):
+                with self.subTest(value=value), self.assertRaises(ValueError):
+                    input_paths(root,{'raw':{'path':value}},False)
+            files=input_paths(root,{'raw':{'path':'data/raw/set/raw.sqlite3'},
+                                    'a':{'path':'corrections/a.json'}},False)
+            self.assertEqual(files['raw'],Path(folder)/'data/raw/set/raw.sqlite3')
+            self.assertEqual(files['a'],root/'corrections/a.json')

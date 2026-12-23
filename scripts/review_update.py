@@ -1,4 +1,4 @@
-"""Compare two complete JCL snapshots and prepare a private decision sheet."""
+"""Compare two JCL review snapshots and prepare a private decision sheet."""
 import argparse
 from collections import defaultdict
 from contextlib import closing
@@ -10,7 +10,7 @@ import re
 from tempfile import TemporaryDirectory
 
 from scripts.build_release import SPAN_FILE, add_resolved_designation, egov_laws
-from scripts.freeze_baseline import check, rebuilt_name
+from scripts.freeze_baseline import check, input_paths
 from src.court_a_raw import read_manifest
 from src.court_b_sources import law_metadata, read_rdf
 from src.excel_rows import original
@@ -93,8 +93,7 @@ class Snapshot:
         self.settings=json_file(root/'config/release.json')
         self.work=root/'data/work/cases'
         record=json_file(root/'data/work/build.json')
-        self.paths={k:root/(rebuilt_name(v) if k=='cases' and record['reimport'] else v['path'])
-                    for k,v in self.spec['inputs'].items()}
+        self.paths=input_paths(root,self.spec['inputs'],record['reimport'])
         self.hashes=record['inputs']
         self.selection=read_manifest(self.paths['selection'])
         self.links={(provider,code):law for provider,code,law in json_file(self.work/'links.json')}
@@ -158,9 +157,13 @@ class Snapshot:
                     source['rule']=rule
                     source['application']=application
                 source['all_enabled_law_key'],source['all_enabled_provision'],source['limited'] = effective_reference(source,application)
+            rdf_extras={k:v for k,v in doc.items() if k not in {'id','case_numbers','law_references'}} or None
             yield number,dict(selection=list(self.selection[number]),a=book,refs=refs,
                               corrections=a.pop(key,None),applications=changes.pop(key,[]),
-                              document=doc.get('id'),case_numbers=doc.get('case_numbers'),b=sources_b)
+                              document=doc.get('id'),case_numbers=doc.get('case_numbers'),
+                              rdf_extras=rdf_extras,
+                              commentary_publications=item.get('commentary_publications',[]),
+                              b=sources_b)
         require(not positions,'対応する参照がない原文位置')
         require(not (pending or rules or applied or changes or a),'判例と補正に未照合あり')
 
@@ -192,7 +195,8 @@ def compare_case(report,case,old,new,impacts,extra=()):
     left,right=old or {},new or {}
     if old and new:
         for field,label in [('selection','A原本'),('a','A書誌・原文'),('corrections','A個別補正'),
-                            ('applications','A適用前後'),('document','B文書'),('case_numbers','B事件通称・関連記事')]:
+                            ('applications','A適用前後'),('document','B文書'),('case_numbers','B事件通称・関連記事'),
+                            ('rdf_extras','B裁判官・個別意見・判例関連'),('commentary_publications','判例解説目次')]:
             related=set()
             if field=='applications':
                 for entry in left.get(field,[])+right.get(field,[]):

@@ -40,7 +40,7 @@ class VerificationTests(unittest.TestCase):
                 (target/name).write_bytes(b'x')
             (target.parent/pos).parent.mkdir(parents=True)
             (target.parent/pos).write_bytes(b'{"provision_spans":[[10,13]]}')
-        with patch.object(verify,'fixed_inputs',return_value={'rdf':dist/verify.BODY}), \
+        with patch.object(verify,'fixed_inputs',return_value={'rdf':dist/verify.BODY,'commentary_publications':dist/verify.BODY}), \
              patch.object(verify,'release_settings'), patch.object(verify,'build',rebuild), \
              patch.object(verify,'read_payload',side_effect=AssertionError('位置不一致を見逃した')):
             with self.assertRaisesRegex(ValueError,'原文位置'):
@@ -187,13 +187,13 @@ class VerificationTests(unittest.TestCase):
         body=dict(cases=[],court_b_corrections=[],law_catalog=[])
         with closing(sqlite3.connect(':memory:')) as first,closing(sqlite3.connect(':memory:')) as second:
             for db in (first,second):
-                db.executescript('''create table court_case(hanrei_id,a_metadata,b_metadata);
+                db.executescript('''create table court_case(hanrei_id,a_metadata,b_metadata,commentary_publications);
                     create table court_a_reference(hanrei_id,source_position);
                     create table court_b_reference(hanrei_id,source_id);
                     create table court_b_correction(source_id,payload);
                     create table law(ndl_namespace,ndl_law_id);''')
             self.assertEqual(verify.check_database(first,second,body,{})['court_case'],0)
-            first.execute("insert into court_case values ('1','{}',null)")
+            first.execute("insert into court_case values ('1','{}',null,'[]')")
             with self.assertRaises(ValueError):
                 verify.check_database(first,second,body,{})
             first.execute('create index extra on court_case(hanrei_id)')

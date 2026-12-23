@@ -53,7 +53,8 @@ def case_articles(lines):
         label = json.loads(name[1])
         uri, wiki = urls(article[1])
         require(label == unquote(article[1],errors='strict').replace('_',' '), '通称と記事が一致しません')
-        entry['sameAs'].append(dict(label=label,uri=uri,wikipedia_url=wiki,comment=json.loads(comment[1])))
+        json.loads(comment[1])
+        entry['sameAs'].append(dict(label=label,uri=uri,wikipedia_url=wiki))
     return articles
 
 

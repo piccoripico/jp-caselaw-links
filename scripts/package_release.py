@@ -98,9 +98,24 @@ def package(output=None):
             write_catalog(fixed_inputs(config), work/links, target)
         write_manifest(dist, json_file(work/'dist/manifest.json'))
         result.rename(output)
+    return output
+
+
+def format_summary(output):
+    output = Path(output)
+    lines = [
+        f'出力先: {output}',
+        f'配布ファイル: {output / "dist"}',
+        '  - jcl-data.xlsx',
+        '  - jcl-data.json.gz',
+        '  - law-catalog.json.gz',
+        '  - manifest.json',
+        f'検証記録: {output / "verification"}',
+    ]
+    return '\n'.join(lines)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path)
-    package(parser.parse_args().output)
+    print(format_summary(package(parser.parse_args().output)))

@@ -1,8 +1,9 @@
 {
-  "release_tag": "v1.0.0",
-  "data_version": 1,
-  "published_at": "2026-12-22T00:00:00Z",
-  "rdf_sha256": "77a96ed0515fdb0d240c9dab7573b71e60955d2ae84e99c56da8767067795af8",
+  "release_tag": "v2.0.0",
+  "data_version": 2,
+  "published_at": "2026-12-23T00:00:00Z",
+  "rdf_sha256": "b395a17f060183c0d9a902d1e382cded51ef5aca853c4ebe40789ef56ebb1ce3",
+  "commentary_publications_sha256": "3b09cb24dc5aafc9059d482c884943dc25862e542e96fa63988fcba2ccf5f1f1",
   "sources": [
     {
       "dataset_id": "COURT_A",
@@ -14,27 +15,35 @@
     },
     {
       "dataset_id": "COURT_B",
-      "title": "判例の知識グラフ 2026年11月版（hanrei_public.ttl.gz）",
+      "title": "判例の知識グラフ 2026年12月版（hanrei_public.ttl.gz）",
       "provider": "JurisInformaticsCenter / KGraphNavi",
-      "source_url": "https://github.com/JurisInformaticsCenter/KGraphNavi/releases/tag/caselaw-data-2026-11-09",
+      "source_url": "https://github.com/JurisInformaticsCenter/KGraphNavi/releases/tag/caselaw-data-2026.12",
       "terms_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
-      "transformations": "最高裁の同一事件のreflawにreflawCoreを対応付け、法令・条項を正規化して個別補正を収録"
+      "transformations": "最高裁の同一事件のreflawにreflawCoreを対応付けて法令・条項を正規化し個別補正を収録するとともに、裁判官・個別意見・判例変更・判例間の参照・不服申立てを収録"
     },
     {
       "dataset_id": "caseinfo",
-      "title": "判例の知識グラフ 2026年11月版（caseinfo.ttl.gz）",
+      "title": "判例の知識グラフ 2026年12月版（caseinfo.ttl.gz）",
       "provider": "JurisInformaticsCenter / KGraphNavi、Wikipedia各記事の執筆者",
-      "source_url": "https://github.com/JurisInformaticsCenter/KGraphNavi/releases/tag/caselaw-data-2026-11-09",
+      "source_url": "https://github.com/JurisInformaticsCenter/KGraphNavi/releases/tag/caselaw-data-2026.12",
       "terms_url": "https://creativecommons.org/licenses/by-sa/4.0/deed.ja",
-      "transformations": "事件番号に記事・通称・説明・関連記事を対応付け、表示名とWikipediaリンクを付与"
+      "transformations": "事件番号に記事・通称・関連記事を対応付け、表示名とWikipediaリンクを付与"
     },
     {
       "dataset_id": "dbpedia",
-      "title": "判例の知識グラフ 2026年11月版（dbpedia.ttl.gz）",
+      "title": "判例の知識グラフ 2026年12月版（dbpedia.ttl.gz）",
       "provider": "JurisInformaticsCenter / KGraphNavi、Wikipedia各記事の執筆者",
-      "source_url": "https://github.com/JurisInformaticsCenter/KGraphNavi/releases/tag/caselaw-data-2026-11-09",
+      "source_url": "https://github.com/JurisInformaticsCenter/KGraphNavi/releases/tag/caselaw-data-2026.12",
       "terms_url": "https://creativecommons.org/licenses/by-sa/4.0/deed.ja",
       "transformations": "e-Gov法令IDに対応するDBpediaとWikipediaのリンクを収録"
+    },
+    {
+      "dataset_id": "COMMENTARY_PUBLICATIONS",
+      "title": "判例解説刊行物目次リスト v2.0.0（hanrei-publications-toc-list.json.gz）",
+      "provider": "piccoripico（国立国会図書館サーチの書誌・雑誌記事索引データをもとに作成、有斐閣Onlineを参照）",
+      "source_url": "https://github.com/piccoripico/hanrei-publications-toc-list/releases/tag/v2.0.0",
+      "terms_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+      "transformations": "最高裁判例とhanrei_idが一致する判例評釈・調査官解説の目次情報とNDLサーチリンクを収録"
     },
     {
       "dataset_id": "NDL_LAW_INDEX",

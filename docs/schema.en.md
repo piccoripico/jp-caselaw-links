@@ -10,7 +10,9 @@ Match cases by `hanrei_id` and laws by [`law_key`](#law-catalog). Treat IDs as s
 | [参照法条 (Statutory citations)](#statutory-citations) | One result after parsing and correcting a Case Search citation | `court_a_website.sanshou_houjou_citations[]` |
 | [裁判書において参照された法条 (Provisions cited in the decision)](#provisions-cited-in-the-decision) | One document and reference code pair from the Case Law Knowledge Graph | `court_b_rdf.law_references[]` with all corrections applied |
 
-Excel lists cases by published decision date, newest first. Cases with the same date appear in ascending numerical order of `hanrei_id`. Line breaks within a cell separate multiple source fragments or correction reasons. Links use the `HYPERLINK` function. Subdivisions of article, paragraph, and item numbers appear as “79の2” in Excel and `79_2` in JSON.
+Excel lists cases by published decision date, newest first. Cases with the same date appear in ascending numerical order of `hanrei_id`. A blank line within a cell (`\n\n`) separates multiple source fragments, qualifying laws, common case names, related articles, separate opinions, and case commentaries. Vertical bars (` | `) separate multiple correction reasons, judges, and case IDs. Original Case Search text columns (lower court, issues decided, summary, and statutory citations) retain their original line breaks as-is. Subdivisions of article, paragraph, and item numbers appear as “79の2” in Excel and `79_2` in JSON.
+
+External links generally use the `HYPERLINK` function. For link columns that can hold multiple targets (columns X, Z, AA, AC, AD, and AN of 最高裁判例 and column AC of 参照法条), a single item appears as a `HYPERLINK` formula, while two or more items appear as plain URLs separated by a blank line (`\n\n`) in order matching any paired text column (leaving the cell blank if no item has a URL).
 
 ## Case JSON
 
@@ -18,9 +20,9 @@ Excel lists cases by published decision date, newest first. Cases with the same 
 
 | Key | Type and contents |
 |---|---|
-| `schema_version`, `data_version` | Integers identifying the format and data versions |
+| `schema_version`, `data_version` | Integers identifying the format and data versions (currently `2` for both) |
 | `sources` | Array of sources. Each entry has the string fields `dataset_id`, `title`, `provider`, `source_url`, `terms_url`, and `transformations` |
-| `cases` | Cases in numerical order of `hanrei_id`. Each contains `hanrei_id`, `court_a_website`, and `court_b_rdf` |
+| `cases` | Cases in numerical order of `hanrei_id`. Each contains `hanrei_id`, `court_a_website`, `court_b_rdf`, and `commentary_publications` |
 | `law_catalog` | Array of [laws](#law-catalog) related to the cases, sorted by key |
 | `court_b_corrections` | Corrections to references in decision texts, sorted by `source_id`. At most one per source ID |
 
@@ -30,7 +32,7 @@ In `manifest.json`, `release_tag` identifies the release. The keys in `files` ar
 
 ## Supreme Court decisions
 
-Column A is the case key. Columns B–X come from `court_a_website`. Common case names come from `court_b_rdf.case_numbers[].sameAs[]`.
+Column A is the case key. Columns B–X come from `court_a_website`, columns Y–AL come from `court_b_rdf`, and columns AM–AP come from `commentary_publications`.
 
 | Column | Excel heading | JSON field or display rule |
 |---|---|---|
@@ -57,16 +59,57 @@ Column A is the case key. Columns B–X come from `court_a_website`. Common case
 | U | 原審裁判年月日（補正・西暦） (Corrected lower court Gregorian date) | `date_corrections.genshin_saiban_nengappi.date_iso` |
 | V | 原審裁判年月日の補正根拠 (Basis for correcting the lower court date) | `date_corrections.genshin_saiban_nengappi.correction_basis` |
 | W | 裁判例検索 (Case Search) | `detail_url` |
-| X | 裁判書PDF (Decision PDF) | `zenbun_url` |
-| Y | 事件通称 (Common case name) | First `label` linked to `wikipedia_url` |
-| Z | DBpedia | First `uri` |
-| AA | 事件通称（2） (Second common case name) | Second `label` linked to `wikipedia_url` |
-| AB | DBpedia（2） (Second DBpedia link) | Second `uri` |
+| X | 裁判書PDF (Decision PDF) | `zenbun_urls[]` (`全文` link for 1 PDF; blank-line-separated URLs for 2+) |
+| Y | 事件通称 (Common case name) | `case_numbers[].sameAs[].label` (blank-line-separated when multiple) |
+| Z | 事件通称（Wikipedia） (Common case name — Wikipedia) | `case_numbers[].sameAs[].wikipedia_url` (`Wikipedia` link for 1 item; blank-line-separated URLs aligned with column Y for 2+) |
+| AA | 事件通称（DBpedia） (Common case name — DBpedia) | `case_numbers[].sameAs[].uri` (`DBpedia` link for 1 item; blank-line-separated URLs aligned with column Y for 2+) |
+| AB | 関連記事 (Related articles) | `case_numbers[].seeAlso[].label` (blank-line-separated when multiple) |
+| AC | 関連記事（Wikipedia） (Related articles — Wikipedia) | `case_numbers[].seeAlso[].wikipedia_url` (`Wikipedia` link for 1 item; blank-line-separated URLs aligned with column AB for 2+) |
+| AD | 関連記事（DBpedia） (Related articles — DBpedia) | `case_numbers[].seeAlso[].uri` (`DBpedia` link for 1 item; blank-line-separated URLs aligned with column AB for 2+) |
+| AE | 裁判官 (Judges) | `judges[]` formatted as `role name`, separated by ` | ` |
+| AF | 個別意見 (Separate opinions) | `separate_opinions[]` formatted as `kind：authors` (with `（同調：…）` if concurred), blank-line-separated |
+| AG | この判例が変更した判例 (Precedents overruled by this decision) | `overrules[]` and `overrules_other_cases[]`, separated by ` | ` |
+| AH | この判例を変更した判例 (Decisions overruling this precedent) | `overruled_by[]`, separated by ` | ` |
+| AI | この判例が不服申立ての対象にした判例 (Same-court appeal targets) | `same_court_appeal_targets[]`, separated by ` | ` |
+| AJ | この判例を不服申立ての対象にした判例 (Same-court appeals against this decision) | `same_court_appealed_by[]`, separated by ` | ` |
+| AK | この判例が参照している判例 (Decisions cited by this decision) | `cited_cases[]`, separated by ` | ` |
+| AL | この判例を参照している判例 (Decisions citing this decision) | `cited_by[]`, separated by ` | ` |
+| AM | 判例評釈 (Case commentaries) | Entries with `commentary_type == "判例評釈"`, blank-line-separated as `publication_title〔entry_no〕：toc_heading` (or `（publication_period）` when `entry_no` is null) |
+| AN | 判例評釈（NDLサーチ） (Case commentaries — NDL Search) | Commentary `ndl_search_article_url` (or `ndl_search_bib_url` if absent): link labeled `NDLサーチ` (or `NDLサーチ（雑誌記事索引なし）` when no article index URL) for 1 item; blank-line-separated URLs aligned with column AM for 2+ |
+| AO | 最高裁判所判例解説（NDLサーチ） (Supreme Court case commentary — NDL Search) | Link to `ndl_search_article_url` for `最高裁判所判例解説（法曹時報）`, labeled `publication_title（publication_period）` |
+| AP | 最高裁時の判例（NDLサーチ） (Current Supreme Court cases — NDL Search) | Link to `ndl_search_article_url` for `最高裁時の判例（ジュリスト）`, labeled `publication_title（publication_period）` |
+
+### Case Search (`court_a_website`)
 
 - Statutory citations retain line breaks. JSON uses `""` for a blank field and `null` for an absent field.
 - Gregorian dates are Excel dates and `YYYY-MM-DD` strings in JSON. The published values remain intact. Only affected fields receive a [basis and corrected date](parsing-and-corrections.en.md#corrections-to-decision-dates). If the date cannot be corrected, only the basis appears.
-- `court_b_rdf: null` means the Case Law Knowledge Graph has no matching document. `law_references: []` means the document has no references. `id` is a six-digit document ID.
-- `case_numbers[]` lists case numbers with articles in order of appearance. `casenumber` is the identifier following `caselaw:`. JSON also includes `sameAs[].comment` (article description) and `seeAlso[]` (the `label`, `uri`, and `wikipedia_url` of each related article).
+
+### Case Law Knowledge Graph (`court_b_rdf`)
+
+`court_b_rdf: null` means the Case Law Knowledge Graph has no matching document. When present, in addition to `id` (six-digit document ID) and `law_references`, it includes the following fields (for extraction, deduplication, and non-correction rules, see [Parsing and corrections](parsing-and-corrections.en.md#fields-other-than-statutory-references)):
+
+- `case_numbers`: Case numbers with articles in order of appearance. `casenumber` is the identifier following `caselaw:`. Includes `sameAs[]` (`label`, `uri`, `wikipedia_url` of common case names) and `seeAlso[]` (`label`, `uri`, `wikipedia_url` of related articles).
+- `judges`: Array of `{role, name}` objects in order of appearance (`[]` if none).
+- `separate_opinions`: Array of `{kind, authors, concurred_by}` objects in opinion-number order (`[]` if none). `authors` and `concurred_by` are arrays of judge names; Excel column AF joins multiple names with `・`.
+- `overrules` and `overruled_by`: Arrays of Supreme Court `hanrei_id` strings in ascending numerical order.
+- `overrules_other_cases`: Sorted array of case notations overruled by this decision that are not included in `overrules` (e.g., Great Court of Judicature or unlisted Supreme Court cases).
+- `cited_cases` and `cited_by`: Arrays of Supreme Court `hanrei_id` strings cited by / citing this decision, in ascending numerical order.
+- `same_court_appeal_targets` and `same_court_appealed_by`: Arrays of Supreme Court `hanrei_id` strings for same-court appeal/retrial links, in ascending numerical order.
+
+### Commentary metadata (`commentary_publications`)
+
+Contains rows matched by `hanrei_id` from the Table of Contents List of Japanese Case Commentary Publications (`[]` if none, preserving the upstream row order). Each object has eight fields:
+
+| Key | Type and contents |
+|---|---|
+| `series` | Series name (`判例百選`, `新・判例解説Watch`, `私法判例リマークス`, `最高裁判所判例解説（法曹時報）`, or `最高裁時の判例（ジュリスト）`) |
+| `commentary_type` | Commentary category (`判例評釈` or `調査官解説`) |
+| `publication_title` | Journal or book title |
+| `publication_period` | Publication period (`YYYY-MM`, or `YYYY-上` / `YYYY-下`) |
+| `entry_no` | Entry number (string or `null`) |
+| `toc_heading` | Table-of-contents heading |
+| `ndl_search_bib_url` | National Diet Library Search (NDL Search) bibliographic URL |
+| `ndl_search_article_url` | NDL Search periodical article index URL (`null` for publisher-supplemented *Hanrei Hyakusen* entries, etc.) |
 
 ## Statutory citations
 
@@ -76,12 +119,12 @@ Citations follow the source text. Count distinct `citation_key` values to count 
 |---|---|---|
 | A | hanrei_id | `hanrei_id` |
 | B | 参照法条枝番 (Citation number) | Order within the case, starting at 1. Shown only for multiple citations |
-| C | 参照結果枝番 (Result number) | `reference_index` starts at 0. Excel adds 1 and displays it only for multiple results |
+| C | 参照法条単位内枝番 (Within-citation result number) | `reference_index` starts at 0. Excel adds 1 and displays it only for multiple results |
 | D | 参照法条（原文・単位別） (Original citation) | `layer_1_cited_law.citation_text` |
 | E | 法令名・法令番号等（原文） (Original law designation) | `source_text.law_designation` |
 | F | 修飾表現（原文） (Original qualifier) | `source_text.qualifier` |
 | G | 条項（原文） (Original provision text) | `source_text.provision` |
-| H | 参照法条の補正理由 (Reasons for correction) | `correction_reasons` |
+| H | 参照法条の補正理由 (Reasons for correction) | `correction_reasons` (separated by ` | ` when multiple) |
 | L | 法令名・法令番号等（補正） (Corrected law designation) | `layer_1_cited_law.resolved_law_designation` |
 | M | 修飾表現の適用時点・条件（解析・補正） (Parsed and corrected timing and conditions) | Timing and relationships in `layer_2_version_qualifier` |
 | N | 修飾法令の法令ID（日本法令索引） (Qualifying law’s NDL ID) | ID in `qualifying_laws[].law_key` |
@@ -93,8 +136,7 @@ Citations follow the source text. Count distinct `citation_key` values to count 
 | T | 条 (Article) | `Article` |
 | U | 項 (Paragraph) | `Paragraph` |
 | V | 号 (Item) | `Item` |
-| AC | 修飾法令の日本法令索引 (NDL link for the qualifying law) | First qualifying law’s `ndl_law_index_url` |
-| AD | 修飾法令の日本法令索引（2） (Second NDL link) | Second qualifying law’s `ndl_law_index_url` |
+| AC | 修飾法令の日本法令索引 (NDL link for the qualifying law) | Qualifying law’s `ndl_law_index_url` (`日本法令索引` link for 1 item; blank-line-separated URLs aligned with columns N–Q for 2+) |
 
 Columns I–K and W–AB show [law details](#law-catalog) retrieved using the cited law’s `law_key`.
 
@@ -104,7 +146,7 @@ Columns I–K and W–AB show [law details](#law-catalog) retrieved using the ci
 
 ### Version qualifiers
 
-`qualifier_text` is used for parsing. It may include text inherited from a previous citation or combine several spans. See column F for the original wording. `qualifying_laws` lists qualifying laws in source order. Each entry has a zero-based `qualifier_index`, a `law_key`, and, where needed, a `law_designation`. A date alone yields an empty array. Columns N–P show multiple laws on separate lines within each cell, in source order.
+`qualifier_text` is used for parsing. It may include text inherited from a previous citation or combine several spans. See column F for the original wording. `qualifying_laws` lists qualifying laws in source order. Each entry has a zero-based `qualifier_index`, a `law_key`, and, where needed, a `law_designation`. A date alone yields an empty array. Columns N–Q show multiple laws on separate lines within each cell, in source order.
 
 At most one of these conditions applies.
 
@@ -126,9 +168,9 @@ Within each document, `law_references` is sorted by `source_id`. `reflaw` is the
 | Column | Excel heading | JSON field or display rule |
 |---|---|---|
 | A | hanrei_id | `hanrei_id` |
-| B | 法令枝番 (Reference number) | Order by `source_id`, starting at 1. Shown only for multiple references |
+| B | 法令・条項枝番 (Law and provision reference number) | Order by `source_id`, starting at 1. Shown only for multiple references |
 | C | 参照された法令・条項コード (Cited law and provision code) | `reflaw` |
-| D | 判断の中で参照している法令 (Cited in the reasoning) | “◯” when `reflawCore` is present |
+| D | 判断の中で参照している法令・条項 (Law or provision cited in the reasoning) | “◯” when `reflawCore` is present |
 | E | 法令・条項の補正理由 (Reason for correction) | [Display label](parsing-and-corrections.en.md#reasons-for-corrections) for the applied `correction_reason` |
 | I | 条項（解析・補正） (Parsed and corrected provision) | Provision after correction, including supplementary status or limits such as “条まで同定” (article only) or “項まで同定” (through paragraph) |
 | J | 条 (Article) | First element of the provision array |
@@ -249,4 +291,4 @@ def resolve_reference(ref, enabled_reasons=None):
 
 The [public JSONL file](../snapshots/court-a-references.jsonl) has one line per result from parsing and correcting the statutory citations in Case Search. Match it to the case JSON using the pair `citation_key` and `reference_index`.
 
-`layer_1_cited_law.law_designation` is the title, number, or other designation used for parsing. The JSONL file omits case metadata, full citation text, arrays of source fragments, and Case Law Knowledge Graph references available in the case JSON.
+`layer_1_cited_law.law_designation` is the title, number, or other designation used for parsing. The JSONL file omits case metadata, full citation text, arrays of source fragments, Case Law Knowledge Graph references, and commentary metadata available in the case JSON.

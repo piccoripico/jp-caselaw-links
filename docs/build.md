@@ -38,6 +38,7 @@ python3.13 -m venv .venv
 | 分類 | 入力キー | 形式 |
 |---|---|---|
 | 判例の知識グラフ（配布物をそのまま配置） | `rdf`、`caseinfo`、`dbpedia`、`ontology` | 同一版の `hanrei_public.ttl.gz`、`caseinfo.ttl.gz`、`dbpedia.ttl.gz`、`ontology.ttl` |
+| 判例解説刊行物目次リスト（配布物をそのまま配置） | `commentary_publications` | `hanrei-publications-toc-list.json.gz` |
 | e-Gov法令検索・名古屋大学（配布物をそのまま配置） | `egov`、`nagoya` | 提供元の XML 一括 ZIP |
 | 裁判例検索（所定形式で用意） | `raw`、`selection`、`cases` | 詳細HTMLを格納した SQLite、対象一覧 CSV、取込済み原始 DB |
 | 日本法令索引（所定形式で用意） | `ndl`、`early` | 本編全件の SQLite、明治前期編の JSON |
@@ -61,6 +62,18 @@ python3.13 -m venv .venv
 - `data/releases/<release_tag>/dist/`：配布ファイル4点（`jcl-data.xlsx`、`jcl-data.json.gz`、`law-catalog.json.gz`、`manifest.json`）
 - `data/releases/<release_tag>/verification/`：判例JSONの検証記録
 
+正常終了すると、出力先ディレクトリ・配布ファイル4点・検証記録のパスを標準出力に表示します。
+
+```text
+出力先: <出力先ディレクトリ>
+配布ファイル: <出力先ディレクトリ>/dist
+  - jcl-data.xlsx
+  - jcl-data.json.gz
+  - law-catalog.json.gz
+  - manifest.json
+検証記録: <出力先ディレクトリ>/verification
+```
+
 別の場所に出力したい場合は、同じドライブ上の未作成ディレクトリを `--output` で指定します。
 
 ## 4. 新しい入力データで版を更新する場合
@@ -78,7 +91,7 @@ python3.13 -m venv .venv
 
 ### 手順2：版設定と入力定義を更新する
 
-1. [版設定](../config/release.json) の `release_tag`、`data_version`、`published_at`、`rdf_sha256`（圧縮したままの `rdf` の SHA-256）、`sources` を更新します。
+1. [版設定](../config/release.json) の `release_tag`、`data_version`、`published_at`、`rdf_sha256`（圧縮したままの `rdf` の SHA-256）、`commentary_publications_sha256`（圧縮したままの `commentary_publications` の SHA-256）、`sources` を更新します。
 2. [入力定義](../config/release-inputs.json) の `data_version`、`release_sha256`（更新後の `config/release.json` の SHA-256）、`scope`（対象判例数 `selected` を含む）、各入力の `path`・`sha256`、および手順1で得た `court_a_profile` を更新します。
 3. 更新後、`unittest discover -s tests` を実行し、`config/` の整合性テストが通ることを確認します。
 
@@ -108,10 +121,14 @@ Copy-Item data/work/cases/court-a-references.jsonl snapshots/court-a-references.
 
 前回のビルドと新しいビルドの差分を網羅的に審査したい場合は、各ビルド後に `scripts.freeze_baseline` で比較基準を保存し、`scripts.review_update` で差分シートを出力できます。
 
+原本は `data/raw/` の版別パスに置きます。`data/snapshots/<版>/` の比較元は同じ `data/` 配下の `raw/` を参照します。審査が終わるまで旧版の原本を変更しません。別の作業先に移す際もこの配置を保ち、参照する原本を一緒に用意します。
+
+比較元には設定・辞書・補正・生成記録と審査に使う中間結果を保存します。固定時は全成果物を検査し、検証用の `dist/` 3点と `court-a-references.jsonl`、`court-b-corrections.jsonl`は指紋だけを残します。表示される `baseline.json` のSHA-256を別に保管してください。
+
 ```powershell
 # ビルド直後に比較基準を保存（標準出力のハッシュを控える）
-.\.venv\Scripts\python.exe -m scripts.freeze_baseline --inputs data/inputs.json --output data/baselines/v1.0.0
+.\.venv\Scripts\python.exe -m scripts.freeze_baseline --inputs data/inputs.json --output data/snapshots/v1.0.0
 
 # 旧版・新版の比較基準を照合して差分シートを作成
-.\.venv\Scripts\python.exe -m scripts.review_update --baseline data/baselines/v1.0.0 --baseline-sha256 <旧ハッシュ> --candidate data/baselines/v1.1.0 --candidate-sha256 <新ハッシュ> --output data/reviews/v1.1.0
+.\.venv\Scripts\python.exe -m scripts.review_update --baseline data/snapshots/v1.0.0 --baseline-sha256 <旧ハッシュ> --candidate data/snapshots/v2.0.0 --candidate-sha256 <新ハッシュ> --output data/review/v2.0.0
 ```

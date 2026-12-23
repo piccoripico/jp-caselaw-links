@@ -123,8 +123,8 @@ class Publication(unittest.TestCase):
         from contextlib import closing
         with closing(sqlite3.connect(':memory:')) as db:
             db.executescript('''
-                create table court_case(hanrei_id, a_metadata, b_metadata);
-                insert into court_case values ('1', '{}', null);
+                create table court_case(hanrei_id, a_metadata, b_metadata, commentary_publications);
+                insert into court_case values ('1', '{}', null, '[]');
                 create table court_a_reference(hanrei_id,citation_key,reference_index,layer_1_cited_law,layer_2_version_qualifier,layer_3_provision,source_text,correction_reasons,source_position);
             ''')
             for key,position,qualifier in [('a',1,{'qualifier_text':'施行前','qualifier_span_in_fragment':[0,3]}),

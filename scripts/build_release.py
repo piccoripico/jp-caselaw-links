@@ -21,7 +21,8 @@ from src.court_a_generation import complete_designations, references
 from src.court_a_raw import read_manifest
 from src.court_b_corrections import active_rules, switched
 from src.court_b_articles import read_articles
-from src.court_b_sources import base_scope, law_metadata, provider_laws, read_rdf, resolved_sources
+from src.commentary_publications import read_commentary_publications
+from src.court_b_sources import base_scope, law_metadata, provider_laws, read_rdf_all, resolved_sources
 from src.law_identity import read_catalogue
 from src.law_links import resolve, sources
 from src.source_inputs import save_json, digest, json_file, read_db, require
@@ -47,7 +48,7 @@ ERA_RANGES = {
     '令和': (date(2019,5,1),date.max),
 }
 BODY = 'jcl-data.json.gz'
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 DIST=('jcl-data.json.gz','manifest.json','jcl.sqlite3')
 SPAN_FILE='court-a-source-spans.jsonl'
 SPAN_PATH=Path('data/work/cases')/SPAN_FILE
@@ -203,7 +204,9 @@ def read_a_cases(path, hanrei_ids):
         for cid,url in db.execute('''select d.hanrei_id,l.href_canonical from case_detail_field d
             join case_detail_field_link l using(field_id) where d.canonical_field_key='zenbun'
             and l.link_kind='pdf' and l.href_canonical<>'' order by d.hanrei_id,d.source_order,l.link_ordinal'''):
-            pdfs.setdefault(str(cid),url)
+            bucket=pdfs.setdefault(str(cid),[])
+            if url not in bucket:
+                bucket.append(url)
         texts=read_sanshou_houjou(db,hanrei_ids)
     content={}
     for case,url in urls.items():
@@ -212,7 +215,7 @@ def read_a_cases(path, hanrei_ids):
         lower=data['genshin_saiban_nengappi']
         data['genshin_saiban_nengappi_iso']=iso_court_date(lower,case) if lower else None
         data['detail_url']=url
-        data['zenbun_url']=pdfs.get(case)
+        data['zenbun_urls']=pdfs.get(case,[])
         data['sanshou_houjou']=texts.get(case)
         content[case]=data
     return content
@@ -235,7 +238,7 @@ def store_a_reference(db,case,position,row):
 
 
 def case_output(db):
-    for key,metadata,doc in db.execute('select * from court_case order by cast(hanrei_id as integer)'):
+    for key,metadata,doc,commentaries in db.execute('select hanrei_id,a_metadata,b_metadata,commentary_publications from court_case order by cast(hanrei_id as integer)'):
         a=json.loads(metadata)
         a['sanshou_houjou_citations']=[dict(citation_key=k,reference_index=i,layer_1_cited_law=json.loads(l1),layer_2_version_qualifier=json.loads(l2),layer_3_provision=json.loads(l3),source_text=json.loads(source),
                           **({'correction_reasons':json.loads(reasons)} if reasons!='null' else {}))
@@ -245,7 +248,7 @@ def case_output(db):
         if b is not None:
             b['law_references']=[
                 json.loads(item) for item, in db.execute('select payload from court_b_reference where hanrei_id=? order by source_id',(key,))]
-        yield {'hanrei_id':key,'court_a_website':a,'court_b_rdf':b}
+        yield {'hanrei_id':key,'court_a_website':a,'court_b_rdf':b,'commentary_publications':json.loads(commentaries)}
 
 
 def write_release_files(output,version,tag,published,sources,laws,cases,corrections):
@@ -309,7 +312,7 @@ def store_b(db, folder, refs, core, laws, rules, collect):
             out.write(payload+'\n')
 
 
-def release_settings(settings,rdf_hash):
+def release_settings(settings,rdf_hash,commentary_hash):
     version=settings['data_version']
     stamp=settings['published_at']
     require(type(version) is int and version>0,'Invalid data version')
@@ -319,8 +322,9 @@ def release_settings(settings,rdf_hash):
     require(isinstance(stamp,str) and stamp.endswith('Z'),'Expected UTC timestamp')
     datetime.strptime(stamp,'%Y-%m-%dT%H:%M:%SZ')
     require(settings['rdf_sha256']==rdf_hash,'RDF source version mismatch')
+    require(settings.get('commentary_publications_sha256')==commentary_hash,'Commentary source version mismatch')
     credits=settings['sources']
-    require([r['dataset_id'] for r in credits]==['COURT_A','COURT_B','caseinfo','dbpedia','NDL_LAW_INDEX',
+    require([r['dataset_id'] for r in credits]==['COURT_A','COURT_B','caseinfo','dbpedia','COMMENTARY_PUBLICATIONS','NDL_LAW_INDEX',
             'NDL_LAW_INDEX_EARLY_MEIJI','X1','X2'],'Missing or unordered sources')
     return version,tag,stamp,credits
 
@@ -342,7 +346,7 @@ def build(config,output):
     local=json_file(config)
     receipt=dict(definition_sha256=digest(DEFINITION),reimport=local['cases']['reimport'],
                  inputs={key:item['sha256'] for key,item in sorted(local.items())})
-    version,tag,stamp,credits=release_settings(json_file(RELEASE),digest(paths['rdf']))
+    version,tag,stamp,credits=release_settings(json_file(RELEASE),digest(paths['rdf']),digest(paths['commentary_publications']))
     articles,law_links=read_articles(paths)
     pins=read_manifest(paths['selection'])
     with closing(read_db(paths['cases'])) as db:
@@ -360,8 +364,10 @@ def build(config,output):
     catalogue.index_successors(egov)
     early=json_file(paths['early'])
     entries={}
+    case_ints=set(map(int,cases))
     with gzip.open(paths['rdf']) as file:
-        docs,refs,core,numbers=read_rdf(law_metadata(file,entries),set(map(int,cases)))
+        docs,refs,core,numbers,rdf_extras=read_rdf_all(law_metadata(file,entries),case_ints)
+    commentaries=read_commentary_publications(paths['commentary_publications'],set(cases))
     xml={code:(title,number) for code,title,number in egov}
     laws=provider_laws(refs,entries,catalogue,xml,early)
     rules=active_rules(json_file(paths['b']), REASONS)
@@ -382,7 +388,8 @@ def build(config,output):
         db.executescript("""
             pragma foreign_keys=on;
             create table court_case(hanrei_id text primary key,a_metadata text not null check(json_valid(a_metadata)),
-                b_metadata text check(b_metadata is null or json_valid(b_metadata))) without rowid;
+                b_metadata text check(b_metadata is null or json_valid(b_metadata)),
+                commentary_publications text not null check(json_valid(commentary_publications))) without rowid;
             create table court_a_reference(hanrei_id text references court_case,citation_key text not null,
                 reference_index integer not null,layer_1_cited_law text not null check(json_valid(layer_1_cited_law)),
                 layer_2_version_qualifier text not null check(json_valid(layer_2_version_qualifier)),layer_3_provision text not null check(json_valid(layer_3_provision)),
@@ -409,7 +416,7 @@ def build(config,output):
                 document=None
                 if int(case) in docs:
                     attached=[articles[n] for n in numbers.get(int(case),[]) if n in articles]
-                    document=compact(dict(id=case.zfill(6),case_numbers=attached))
+                    document=compact(dict(id=case.zfill(6),case_numbers=attached,**rdf_extras[int(case)]))
                 decision=pending.pop(case,{})
                 apply_dates(case,metadata,decision.get('date_corrections',{}))
                 history=[]
@@ -419,7 +426,7 @@ def build(config,output):
                                 decision_date=metadata['saiban_nengappi_iso'],history=history,positions=positions)
                 complete_designations(rows)
                 attach_reasons(rows, positions, decision)
-                db.execute('insert into court_case values (?,?,?)',(case,compact(metadata),document))
+                db.execute('insert into court_case values (?,?,?,?)',(case,compact(metadata),document,compact(commentaries.get(case,[]))))
                 for spans in positions:
                     coordinates.write(compact(spans)+'\n')
                 for event in history:

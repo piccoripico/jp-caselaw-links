@@ -10,7 +10,9 @@
 | [参照法条](#参照法条) | 「裁判例検索」の参照法条を解析・補正した1結果 | `court_a_website.sanshou_houjou_citations[]` |
 | [裁判書において参照された法条](#裁判書において参照された法条) | 判例の知識グラフの文書と参照コードの組 | `court_b_rdf.law_references[]` に全補正を適用 |
 
-Excelは掲載された裁判年月日の降順、同日は `hanrei_id` の数値の昇順です。複数の原文片や補正理由はセル内改行、リンクは `HYPERLINK` 関数で表示します。解析した条・項・号の枝番号はExcelで「79の2」、JSONで `79_2` と表します。
+Excelは掲載された裁判年月日の降順、同日は `hanrei_id` の数値の昇順です。複数の原文片・修飾法令・事件通称・関連記事・個別意見・判例評釈は空行を1行挟むセル内改行（`\n\n`）、複数の補正理由・裁判官・判例ID等は縦棒区切り（` | `）で表示します。裁判例検索の原文欄（原審裁判所名・判示事項・裁判要旨・参照法条）は原文の改行をそのまま保持します。解析した条・項・号の枝番号はExcelで「79の2」、JSONで `79_2` と表します。
+
+外部リンク列は原則 `HYPERLINK` 関数で表示します。複数になり得るリンク列（最高裁判例のX・Z・AA・AC・AD・AN列および参照法条のAC列）では、対象が1件のときは `HYPERLINK` 関数、2件以上のときは空行を1行挟むセル内改行（`\n\n`）のURL文字列で表示します（対になるテキスト列がある場合は項目順を対応させ、すべての項目にURLがない場合は空欄）。
 
 ## 判例JSON
 
@@ -18,9 +20,9 @@ Excelは掲載された裁判年月日の降順、同日は `hanrei_id` の数�
 
 | キー | 型・内容 |
 |---|---|
-| `schema_version`、`data_version` | 形式とデータの版を表す整数 |
+| `schema_version`、`data_version` | 形式とデータの版を表す整数（現行はいずれも `2`） |
 | `sources` | 出典の配列。各要素の `dataset_id`、`title`、`provider`、`source_url`、`terms_url`、`transformations` は文字列 |
-| `cases` | `hanrei_id` の数値順。各判例に `hanrei_id`、`court_a_website`、`court_b_rdf` を収録 |
+| `cases` | `hanrei_id` の数値順。各判例に `hanrei_id`、`court_a_website`、`court_b_rdf`、`commentary_publications` を収録 |
 | `law_catalog` | 判例に関連する[法令](#法令カタログ)をキー順に並べた配列 |
 | `court_b_corrections` | `source_id` 順の裁判書において参照された法条に対する補正。1出典につき最大1件 |
 
@@ -30,7 +32,7 @@ Excelは掲載された裁判年月日の降順、同日は `hanrei_id` の数�
 
 ## 最高裁判例
 
-A列は判例のキーです。B～X列は `court_a_website`、事件通称は `court_b_rdf.case_numbers[].sameAs[]` に由来します。
+A列は判例のキーです。B～X列は `court_a_website`、Y～AL列は `court_b_rdf`、AM～AP列は `commentary_publications` に由来します。
 
 | 列 | 見出し | JSONの項目・表示方法 |
 |---|---|---|
@@ -57,16 +59,57 @@ A列は判例のキーです。B～X列は `court_a_website`、事件通称は `
 | U | 原審裁判年月日（補正・西暦） | `date_corrections.genshin_saiban_nengappi.date_iso` |
 | V | 原審裁判年月日の補正根拠 | `date_corrections.genshin_saiban_nengappi.correction_basis` |
 | W | 裁判例検索 | `detail_url` |
-| X | 裁判書PDF | `zenbun_url` |
-| Y | 事件通称 | 1件目の `label` から `wikipedia_url` へ |
-| Z | DBpedia | 1件目の `uri` |
-| AA | 事件通称（2） | 2件目の `label` から `wikipedia_url` へ |
-| AB | DBpedia（2） | 2件目の `uri` |
+| X | 裁判書PDF | `zenbun_urls[]`（1件は `全文` のリンク、2件以上は空行区切りのURL） |
+| Y | 事件通称 | `case_numbers[].sameAs[].label`（複数のときは空行区切り） |
+| Z | 事件通称（Wikipedia） | `case_numbers[].sameAs[].wikipedia_url`（1件は `Wikipedia` のリンク、2件以上はY列対応の空行区切りURL） |
+| AA | 事件通称（DBpedia） | `case_numbers[].sameAs[].uri`（1件は `DBpedia` のリンク、2件以上はY列対応の空行区切りURL） |
+| AB | 関連記事 | `case_numbers[].seeAlso[].label`（複数のときは空行区切り） |
+| AC | 関連記事（Wikipedia） | `case_numbers[].seeAlso[].wikipedia_url`（1件は `Wikipedia` のリンク、2件以上はAB列対応の空行区切りURL） |
+| AD | 関連記事（DBpedia） | `case_numbers[].seeAlso[].uri`（1件は `DBpedia` のリンク、2件以上はAB列対応の空行区切りURL） |
+| AE | 裁判官 | `judges[]` の `role` と `name` を半角空白で結び ` | ` 区切り |
+| AF | 個別意見 | `separate_opinions[]` を `種類：執筆者`（同調あり時は `（同調：…）` を付記）で空行区切り |
+| AG | この判例が変更した判例 | `overrules[]` と `overrules_other_cases[]` を ` | ` 区切り |
+| AH | この判例を変更した判例 | `overruled_by[]` を ` | ` 区切り |
+| AI | この判例が不服申立ての対象にした判例 | `same_court_appeal_targets[]` を ` | ` 区切り |
+| AJ | この判例を不服申立ての対象にした判例 | `same_court_appealed_by[]` を ` | ` 区切り |
+| AK | この判例が参照している判例 | `cited_cases[]` を ` | ` 区切り |
+| AL | この判例を参照している判例 | `cited_by[]` を ` | ` 区切り |
+| AM | 判例評釈 | `commentary_type` が `判例評釈` の要素を `掲載誌・書籍名〔掲載番号〕：目次（見出し）`（番号なしは `（刊行時期）`）で空行区切り |
+| AN | 判例評釈（NDLサーチ） | 評釈の `ndl_search_article_url`（なければ `ndl_search_bib_url`）。1件は `NDLサーチ`（記事索引なしは `NDLサーチ（雑誌記事索引なし）`）のリンク、2件以上はAM列対応の空行区切りURL |
+| AO | 最高裁判所判例解説（NDLサーチ） | `最高裁判所判例解説（法曹時報）` の `ndl_search_article_url` へのリンク（表示は `掲載誌・書籍名（刊行時期）`） |
+| AP | 最高裁時の判例（NDLサーチ） | `最高裁時の判例（ジュリスト）` の `ndl_search_article_url` へのリンク（表示は `掲載誌・書籍名（刊行時期）`） |
+
+### 裁判例検索（`court_a_website`）
 
 - 参照法条は改行を保持します。JSONで空欄は `""`、欄の欠落は `null` です。
 - 西暦はExcelでは日付型、JSONでは `YYYY-MM-DD` です。掲載値を残し、補正対象の欄だけに [補正根拠と補正日](parsing-and-corrections.md#裁判年月日の補正) を付けます。補正不能の場合は根拠だけです。
-- 判例の知識グラフに対応文書がなければ `court_b_rdf: null`、文書に参照先がなければ `law_references: []` です。`id` は6桁の文書IDです。
-- `case_numbers[]` は記事のある事件番号の出現順です。`casenumber` は `caselaw:` に続く識別子です。JSONには `sameAs[].comment`（記事の説明）と `seeAlso[]`（関連記事の `label`、`uri`、`wikipedia_url`）もあります。
+
+### 判例の知識グラフ（`court_b_rdf`）
+
+判例の知識グラフに対応文書がなければ `court_b_rdf: null` です。対応文書があるときは `id`（6桁の文書ID）と `law_references` に加え、以下の項目を収録します（抽出・重複排除・無補正の扱いは[解析・補正](parsing-and-corrections.md#法条以外の収録項目)を参照）。
+
+- `case_numbers`：記事のある事件番号の出現順配列。`casenumber` は `caselaw:` に続く識別子です。`sameAs[]`（事件通称の `label`、`uri`、`wikipedia_url`）と `seeAlso[]`（関連記事の `label`、`uri`、`wikipedia_url`）を収録します。
+- `judges`：`{role, name}` の配列（出現順、該当なしは `[]`）。
+- `separate_opinions`：`{kind, authors, concurred_by}` の配列（意見番号順、該当なしは `[]`）。`authors`・`concurred_by` は裁判官名の文字列配列です。ExcelのAF列では複数の執筆者・同調者を `・` で結びます。
+- `overrules`・`overruled_by`：変更した／変更された最高裁判例の `hanrei_id` 配列（数値昇順）。
+- `overrules_other_cases`：`overrules` に含まれない変更対象（大審院・未収録判例）の事件表記配列（文字列昇順）。
+- `cited_cases`・`cited_by`：本文で参照している／当該判例を参照している最高裁判例の `hanrei_id` 配列（数値昇順）。
+- `same_court_appeal_targets`・`same_court_appealed_by`：同一裁判所（最高裁）の不服申立ての対象にした／対象にされた判例の `hanrei_id` 配列（数値昇順）。
+
+### 判例解説の目次情報（`commentary_publications`）
+
+「判例解説刊行物目次リスト」から `hanrei_id` が一致する行を収録します（該当なしは `[]`、並び順は元リストの順序を維持）。各要素は次の8項目を持ちます。
+
+| キー | 型・内容 |
+|---|---|
+| `series` | シリーズ名（`判例百選`、`新・判例解説Watch`、`私法判例リマークス`、`最高裁判所判例解説（法曹時報）`、`最高裁時の判例（ジュリスト）`） |
+| `commentary_type` | 解説種別（`判例評釈` または `調査官解説`） |
+| `publication_title` | 掲載誌・書籍名 |
+| `publication_period` | 刊行時期（`YYYY-MM` または `YYYY-上`・`YYYY-下`） |
+| `entry_no` | 掲載番号（文字列または `null`） |
+| `toc_heading` | 目次（見出し） |
+| `ndl_search_bib_url` | 国立国会図書館サーチ（NDLサーチ）の書誌URL |
+| `ndl_search_article_url` | NDLサーチの雑誌記事索引URL（出版社目次から補完した判例百選等は `null`） |
 
 ## 参照法条
 
@@ -76,12 +119,12 @@ A列は判例のキーです。B～X列は `court_a_website`、事件通称は `
 |---|---|---|
 | A | hanrei_id | `hanrei_id` |
 | B | 参照法条枝番 | 判例内の引用順。引用が複数のときだけ1から表示 |
-| C | 参照結果枝番 | `reference_index` は0始まり。複数結果だけ1を足して表示 |
+| C | 参照法条単位内枝番 | `reference_index` は0始まり。複数結果だけ1を足して表示 |
 | D | 参照法条（原文・単位別） | `layer_1_cited_law.citation_text` |
 | E | 法令名・法令番号等（原文） | `source_text.law_designation` |
 | F | 修飾表現（原文） | `source_text.qualifier` |
 | G | 条項（原文） | `source_text.provision` |
-| H | 参照法条の補正理由 | `correction_reasons` |
+| H | 参照法条の補正理由 | `correction_reasons`（複数のときは ` | ` 区切り） |
 | L | 法令名・法令番号等（補正） | `layer_1_cited_law.resolved_law_designation` |
 | M | 修飾表現の適用時点・条件（解析・補正） | `layer_2_version_qualifier` の時点・関係 |
 | N | 修飾法令の法令ID（日本法令索引） | `qualifying_laws[].law_key` のID |
@@ -93,8 +136,7 @@ A列は判例のキーです。B～X列は `court_a_website`、事件通称は `
 | T | 条 | `Article` |
 | U | 項 | `Paragraph` |
 | V | 号 | `Item` |
-| AC | 修飾法令の日本法令索引 | 最初の修飾法令の `ndl_law_index_url` |
-| AD | 修飾法令の日本法令索引（2） | 2件目の修飾法令の `ndl_law_index_url` |
+| AC | 修飾法令の日本法令索引 | 修飾法令の `ndl_law_index_url`（1件は `日本法令索引` のリンク、2件以上はN～Q列対応の空行区切りURL） |
 
 I～K列とW～AB列は、参照法令の `law_key` で引いた[法令情報](#法令カタログ)です。
 
@@ -104,7 +146,7 @@ I～K列とW～AB列は、参照法令の `law_key` で引いた[法令情報](#
 
 ### 修飾表現
 
-`qualifier_text` は解析用です。前の引用からの引継ぎや複数区間の結合があるため、原文はF列で確認します。`qualifying_laws` は修飾法令の原文順の配列です。各要素は0始まりの `qualifier_index`、`law_key`、必要に応じて `law_designation` を持ちます。日付だけなら空配列です。複数の修飾法令はN～P列の各セルに原文順で改行して表示します。
+`qualifier_text` は解析用です。前の引用からの引継ぎや複数区間の結合があるため、原文はF列で確認します。`qualifying_laws` は修飾法令の原文順の配列です。各要素は0始まりの `qualifier_index`、`law_key`、必要に応じて `law_designation` を持ちます。日付だけなら空配列です。複数の修飾法令はN～Q列の各セルに原文順で空行を1行挟んで表示します。
 
 条件の指定は次のうち最大一つです。
 
@@ -126,9 +168,9 @@ I～K列とW～AB列は、参照法令の `law_key` で引いた[法令情報](#
 | 列 | 見出し | JSONの項目・表示方法 |
 |---|---|---|
 | A | hanrei_id | `hanrei_id` |
-| B | 法令枝番 | `source_id` 順。複数の出典があるときだけ1始まり |
+| B | 法令・条項枝番 | `source_id` 順。複数の出典があるときだけ1始まり |
 | C | 参照された法令・条項コード | `reflaw` |
-| D | 判断の中で参照している法令 | `reflawCore` があるとき「◯」 |
+| D | 判断の中で参照している法令・条項 | `reflawCore` があるとき「◯」 |
 | E | 法令・条項の補正理由 | 適用した `correction_reason` の[表示名](parsing-and-corrections.md#補正理由) |
 | I | 条項（解析・補正） | 補正適用後の条項。附則や「条まで同定」「項まで同定」を併記 |
 | J | 条 | 条項配列の第1要素 |
@@ -249,4 +291,4 @@ def resolve_reference(ref, enabled_reasons=None):
 
 [公開JSONL](../snapshots/court-a-references.jsonl) は「裁判例検索」の参照法条を解析・補正した1結果につき1行です。判例JSONとは `citation_key` と `reference_index` の組で照合します。
 
-`layer_1_cited_law.law_designation` は解析に用いた名称・番号等の文字列です。判例JSONにある書誌、引用全文、原文片の配列、判例の知識グラフの参照先は含みません。
+`layer_1_cited_law.law_designation` は解析に用いた名称・番号等の文字列です。判例JSONにある書誌、引用全文、原文片の配列、判例の知識グラフの参照先、判例解説の目次情報は含みません。

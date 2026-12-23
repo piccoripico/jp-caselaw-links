@@ -38,6 +38,7 @@ In the [input definition](../config/release-inputs.json), `inputs` lists each fi
 | Category | Input keys | Format |
 |---|---|---|
 | Case Law Knowledge Graph (use upstream files as-is) | `rdf`, `caseinfo`, `dbpedia`, `ontology` | `hanrei_public.ttl.gz`, `caseinfo.ttl.gz`, `dbpedia.ttl.gz`, and `ontology.ttl` from the same release |
+| Table of Contents List of Japanese Case Commentary Publications (use upstream file as-is) | `commentary_publications` | `hanrei-publications-toc-list.json.gz` |
 | e-Gov Law Search and Nagoya University (use upstream files as-is) | `egov`, `nagoya` | Bulk XML ZIP archives from the providers |
 | Case Search (prepare in the required format) | `raw`, `selection`, `cases` | SQLite archive of detail HTML pages, target case CSV, and imported source database |
 | NDL index (prepare in the required format) | `ndl`, `early` | SQLite database of the full main index and JSON for the early Meiji index |
@@ -61,6 +62,18 @@ By default, it reads `release_tag` from the [release settings](../config/release
 - `data/releases/<release_tag>/dist/`: The four release files (`jcl-data.xlsx`, `jcl-data.json.gz`, `law-catalog.json.gz`, `manifest.json`)
 - `data/releases/<release_tag>/verification/`: Verification records for the case JSON
 
+On successful completion, the command prints the output directory, the four release files, and the verification directory to standard output:
+
+```text
+出力先: <output directory>
+配布ファイル: <output directory>/dist
+  - jcl-data.xlsx
+  - jcl-data.json.gz
+  - law-catalog.json.gz
+  - manifest.json
+検証記録: <output directory>/verification
+```
+
 To write elsewhere, pass `--output` with a new directory on the same drive.
 
 ## 4. Updating with new input data
@@ -78,7 +91,7 @@ Replace `DIR` with the directory containing `raw.sqlite3` and `selected.csv`:
 
 ### Step 2: Update the release settings and input definition
 
-1. Update `release_tag`, `data_version`, `published_at`, `rdf_sha256` (SHA-256 of the compressed `rdf` file), and `sources` in the [release settings](../config/release.json).
+1. Update `release_tag`, `data_version`, `published_at`, `rdf_sha256` (SHA-256 of the compressed `rdf` file), `commentary_publications_sha256` (SHA-256 of the compressed `commentary_publications` file), and `sources` in the [release settings](../config/release.json).
 2. Update `data_version`, `release_sha256` (SHA-256 of the updated `config/release.json`), `scope` (including `selected`), each input's `path` and `sha256`, and `court_a_profile` (from Step 1) in the [input definition](../config/release-inputs.json).
 3. Run `unittest discover -s tests` to confirm the configuration consistency checks pass.
 
@@ -108,10 +121,14 @@ Run `scripts.package_release` as shown in Section 3 to produce the final release
 
 To review all differences between a previous build and a new candidate build, freeze a baseline snapshot after each build with `scripts.freeze_baseline` and generate a review sheet with `scripts.review_update`:
 
+Keep each input under its versioned path in `data/raw/`. A snapshot under `data/snapshots/<version>/` uses the adjacent `data/raw/` tree. Keep the previous inputs unchanged until the review is complete. When moving a snapshot, preserve that layout and include the inputs it references.
+
+The snapshot stores the settings, dictionaries, corrections, build record and intermediate results used by the review. The build checks all outputs before freezing. Only the fingerprints of the three verification files in `dist/`, `court-a-references.jsonl` and `court-b-corrections.jsonl` are retained. Keep the printed SHA-256 of `baseline.json` separately.
+
 ```powershell
 # Save a baseline right after building (note the SHA-256 printed to stdout)
-.\.venv\Scripts\python.exe -m scripts.freeze_baseline --inputs data/inputs.json --output data/baselines/v1.0.0
+.\.venv\Scripts\python.exe -m scripts.freeze_baseline --inputs data/inputs.json --output data/snapshots/v1.0.0
 
 # Compare the previous and candidate baselines
-.\.venv\Scripts\python.exe -m scripts.review_update --baseline data/baselines/v1.0.0 --baseline-sha256 <OLD_SHA256> --candidate data/baselines/v1.1.0 --candidate-sha256 <NEW_SHA256> --output data/reviews/v1.1.0
+.\.venv\Scripts\python.exe -m scripts.review_update --baseline data/snapshots/v1.0.0 --baseline-sha256 <OLD_SHA256> --candidate data/snapshots/v2.0.0 --candidate-sha256 <NEW_SHA256> --output data/review/v2.0.0
 ```
