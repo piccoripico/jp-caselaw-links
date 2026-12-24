@@ -56,7 +56,7 @@
 
 ## 出典
 
-本データセットは、裁判所「裁判例検索」、人工知能法学研究センター「判例の知識グラフ」（同データに含まれる日本語DBpedia・Wikipedia日本語版に由来する事件通称・関連記事・法令との対応を含む）、[判例解説刊行物目次リスト](https://github.com/piccoripico/hanrei-publications-toc-list)（国立国会図書館サーチの書誌・雑誌記事索引データをもとに作成、有斐閣Onlineを参照）、国立国会図書館「日本法令索引」（本編・明治前期編）、デジタル庁「e-Gov法令検索」、名古屋大学「法令XMLデータ」をもとに構成しています。詳細は [GitHub Releases](https://github.com/piccoripico/jp-caselaw-links/releases) の各リリースに記載しています。
+本データセットは、裁判所「裁判例検索」、人工知能法学研究センター「判例の知識グラフ」（`hanrei_public.ttl.gz`・`ontology.ttl`）、日本語DBpedia・Wikipedia日本語版に由来する対応データ（個別配布ファイル `caseinfo.ttl.gz`・`dbpedia.ttl.gz` の名称およびURL）、[判例解説刊行物目次リスト](https://github.com/piccoripico/hanrei-publications-toc-list)（国立国会図書館サーチの書誌・雑誌記事索引データをもとに作成、有斐閣Onlineを参照）、国立国会図書館「日本法令索引」（本編・明治前期編）、デジタル庁「e-Gov法令検索」、名古屋大学「法令XMLデータ」をもとに構成しています。詳細は [GitHub Releases](https://github.com/piccoripico/jp-caselaw-links/releases) の各リリースに記載しています。
 
 なお、独立版の法令カタログ（`law-catalog.json.gz`）は、「日本法令索引」「e-Gov法令検索」「法令XMLデータ」の3資料のみをもとに構成しており、Wikipedia・DBpedia 由来の情報（CC BY-SA 4.0）は含めていません。
 
@@ -71,4 +71,4 @@
 
 ## 利用上の注意
 
-解析・補正には推定を含む箇所があります。正確な内容は必要に応じて原典をご確認ください。
+解析・補正には推定を含む箇所があります。正確な内容は必要に応じて原典をご確認ください。データの誤りや記載の訂正・削除に関するご連絡は、[GitHub Issues](https://github.com/piccoripico/jp-caselaw-links/issues) までお知らせください。

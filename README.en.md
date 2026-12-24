@@ -56,7 +56,7 @@ Law catalog
 
 ## Sources
 
-This dataset is built from Case Search (Courts of Japan), the Case Law Knowledge Graph (Juris-Informatics Center, including common case names, related articles, and law-to-article mappings derived from Japanese DBpedia and Japanese Wikipedia contained in that dataset), the [Table of Contents List of Japanese Case Commentary Publications](https://github.com/piccoripico/hanrei-publications-toc-list) (built from National Diet Library Search bibliographic and periodical article index data, with reference to Yuhikaku Online), the Index Database to Japanese Laws and Regulations (National Diet Library, main and early Meiji editions), e-Gov Law Search (Digital Agency), and Law XML Data (Nagoya University). See each release on [GitHub Releases](https://github.com/piccoripico/jp-caselaw-links/releases) for details.
+This dataset is built from Case Search (Courts of Japan), the Case Law Knowledge Graph (Juris-Informatics Center; `hanrei_public.ttl.gz` and `ontology.ttl`), mapping data derived from Japanese DBpedia and Japanese Wikipedia (names, article titles, and URLs from the individually distributed files `caseinfo.ttl.gz` and `dbpedia.ttl.gz`), the [Table of Contents List of Japanese Case Commentary Publications](https://github.com/piccoripico/hanrei-publications-toc-list) (built from National Diet Library Search bibliographic and periodical article index data, with reference to Yuhikaku Online), the Index Database to Japanese Laws and Regulations (National Diet Library, main and early Meiji editions), e-Gov Law Search (Digital Agency), and Law XML Data (Nagoya University). See each release on [GitHub Releases](https://github.com/piccoripico/jp-caselaw-links/releases) for details.
 
 The standalone law catalog (`law-catalog.json.gz`) is built solely from three sources—the NDL Index Database to Japanese Laws and Regulations, e-Gov Law Search, and Nagoya University’s Law XML Data—and does not include data derived from Wikipedia or DBpedia (CC BY-SA 4.0).
 
@@ -71,4 +71,4 @@ The terms of use of each source provider apply to the original materials.
 
 ## Usage note
 
-Parsing and corrections involve inference in some cases. Consult the original sources when you need to verify the information.
+Parsing and corrections involve inference in some cases. Consult the original sources when you need to verify the information. For error reports or requests for correction or removal, please contact us via [GitHub Issues](https://github.com/piccoripico/jp-caselaw-links/issues).
